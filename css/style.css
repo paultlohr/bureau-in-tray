@@ -78,11 +78,12 @@ h2 { font-size: 24px; }
 .btnrow .full, .btn.full { grid-column: 1 / -1; }
 
 /* ---------- stamp ---------- */
-.stampwrap { display: flex; justify-content: center; margin: 2px 0 4px; overflow: hidden; padding: 16px 0; }
+.stampwrap { display: flex; justify-content: center; margin: 2px 0 4px; padding: 16px 0; }
 .stamp { width: 74%; max-width: 300px; transform: rotate(var(--rot, -5deg)); mix-blend-mode: multiply; }
 .stamp svg { display: block; width: 100%; height: auto; }
 .slam { animation: slam .5s cubic-bezier(.2,1.5,.45,1) both; }
-@keyframes slam { 0% { opacity: 0; transform: scale(2.3) rotate(-16deg); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(var(--rot, -5deg)); } }
+/* starts at 1.35x so even mid-slam it stays inside a 390 px wide screen (review 7: 2.3x was clipped) */
+@keyframes slam { 0% { opacity: 0; transform: scale(1.35) rotate(-11deg); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1) rotate(var(--rot, -5deg)); } }
 .mini-stamp { width: 80px; transform: rotate(-7deg); }
 .mini-stamp svg { display: block; width: 100%; height: auto; }
 
@@ -131,6 +132,8 @@ h2 { font-size: 24px; }
 .allfiled { background: var(--navy); color: var(--cream); padding: 12px; border-radius: 4px; margin: 12px 0 0; }
 .allfiled p { margin: 0 0 10px; font: 400 18px/1.35 var(--serif); }
 .allfiled .btn.ghost { background: transparent; color: var(--cream); border-color: var(--cream); }
+.allfiled .nextnote { margin: 10px 0 0; font: 600 15px/1.35 var(--sans); }
+.closingnext { margin: 14px 0 0; font: 600 16px/1.35 var(--sans); color: var(--navy); text-align: center; }
 
 /* ---------- FIELD COPY: two copies stacked in one place ---------- */
 .fctitle { margin: 0; }
@@ -142,7 +145,9 @@ h2 { font-size: 24px; }
 .tab .ts { font: 700 15px/1.1 var(--sans); }
 .tab.t1[aria-pressed="true"] { background: #31507f; border-color: #31507f; color: #fff; }
 .tab.t2[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: var(--cream); }
-.tab[aria-pressed="false"] { opacity: .85; border-style: dashed; }
+.tab[aria-pressed="false"] { background: var(--card); }
+.tab.ask .ts { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+.tab[aria-disabled="true"] { cursor: default; opacity: .7; }
 .lighttable { background: #fff4cc; border: 2px solid var(--navy); border-radius: 4px; padding: 8px; box-shadow: inset 0 0 26px rgba(255,226,140,.95); }
 .stack { display: grid; }
 .stack > .form { grid-area: 1 / 1; }
@@ -155,16 +160,34 @@ h2 { font-size: 24px; }
 .fhead .fnote { display: block; font: 600 15px/1.25 var(--sans); }
 .copy2 .fhead { background: var(--red); color: var(--cream); border-color: var(--red); }
 .copy1 .fhead { background: #31507f; color: #fff; border-color: #31507f; }
-.fline { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: center; width: 100%; min-height: 62px; padding: 8px 10px; text-align: left;
+.fline { display: grid; grid-template-columns: 112px 1fr; gap: 8px; align-items: start; width: 100%; min-height: 62px; padding: 6px 10px; text-align: left;
   background: transparent; border: 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
 .fline:last-child { border-bottom: 0; }
-.fline .fl { font: 800 15px/1.15 var(--sans); letter-spacing: .03em; color: var(--navy); text-transform: uppercase; }
+.fline .fl { padding-top: 5px; font: 800 15px/1.15 var(--sans); letter-spacing: .03em; color: var(--navy); text-transform: uppercase; }
 .fline .fv { font: 400 20px/1.25 var(--serif); color: var(--ink); }
 .copy1 .fline .fv { color: #22385c; font-style: italic; }
 .fline.found { background: #fbefe9; }
 .fline .fv .val { display: inline-block; padding: 1px 10px 2px; margin-left: -10px; border-radius: 22px; }
 .fline.found .fv .val { color: var(--red); font-weight: 700; box-shadow: 0 0 0 3px var(--red); transform: rotate(-1deg); }
-.fline .was { display: block; font: 600 15px/1.3 var(--sans); color: var(--mute); margin-top: 4px; }
+/* "Was: On" under a found line. The row is always there (hidden until found), so finding a line changes no height. */
+.fline .was { display: block; height: 20px; font: 600 15px/20px var(--sans); color: var(--mute); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: hidden; }
+.fline.found .was { visibility: visible; }
+.copy1 .fline { cursor: default; }
+.stack.waiting .fline, .fcsticky.waiting .tabs { pointer-events: none; }
+/* the wait for Copy 1: a requisition slip laid over the top of the form (absolute, so nothing moves) */
+.reqwait { position: absolute; z-index: 12; left: 2px; right: 2px; top: 66px; background: var(--card); border: 3px solid #31507f; border-radius: 4px; padding: 10px 12px 10px;
+  box-shadow: 0 10px 24px rgba(31,43,69,.35); text-align: center; }
+.reqwait[hidden] { display: none; }
+.reqwait .rwt { margin: 0; font: 800 15px/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #31507f; }
+.reqwait .rwl { margin: 2px 0 6px; font: 700 18px/1.3 var(--serif); color: var(--navy); }
+.rwstamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 40px; align-items: center; }
+.rws { display: block; visibility: hidden; transform: rotate(-4deg); }
+.rws:nth-child(2) { transform: rotate(3deg); } .rws:nth-child(3) { transform: rotate(-2deg); }
+.rws svg { display: block; width: 100%; height: auto; max-height: 40px; }
+.rws.on { visibility: visible; animation: rwsIn .28s cubic-bezier(.2,1.4,.45,1) both; }
+@keyframes rwsIn { from { opacity: 0; scale: 1.5; } to { opacity: 1; scale: 1; } }
+.reqwait .rwc { margin: 6px 0 0; min-height: 44px; font: italic 400 17px/1.3 var(--serif); color: var(--ink); }
+.rwno { min-height: 48px; padding: 4px 18px; background: transparent; border: 0; font: 700 16px/1 var(--sans); color: var(--mute); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .fline .jk { display: block; font: 400 17px/1.35 var(--serif); color: var(--ink); margin-top: 3px; }
 .fline.hinted { box-shadow: inset 0 0 0 4px var(--red); }
 #solvedSlot { min-height: 280px; }
@@ -190,18 +213,18 @@ h2 { font-size: 24px; }
 .tile.gone { background: transparent; border: 2px dashed rgba(244,236,217,.28); box-shadow: none; cursor: default; }
 .tile.gone::before { display: none; }
 .desk.done { display: flex; } .cab .solvedbox { margin: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.drawerslbl { margin: 10px 0 4px; font: 800 15px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
-.drawers { display: grid; gap: 6px; }
-.drawer { position: relative; min-height: 64px; background: var(--steel); border: 2px solid var(--navy); border-radius: 4px; padding: 6px 8px; color: var(--cream); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
-.drawer.empty { background: transparent; border: 2px dashed rgba(31,43,69,.35); box-shadow: none; }
-.drawer .holder { display: flex; align-items: center; min-height: 48px; background: var(--card); color: var(--navy); border: 2px solid #121a2c; padding: 4px 30px 4px 8px; font: 800 15px/1.2 var(--sans); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; list-style: none; position: relative; }
-.drawer .holder::-webkit-details-marker { display: none; }
-.drawer .holder::after { content: "\25BE"; position: absolute; right: 9px; color: var(--red); font-size: 17px; }
-.drawer[open] .holder::after { content: "\25B4"; }
-.drawer .its { font: 700 15px/1.3 var(--sans); margin: 7px 0 3px; }
-.drawer .ln { font: 400 17px/1.35 var(--serif); margin-bottom: 4px; }
-.drawer.new { animation: drawerIn .4s ease-out both; }
-@keyframes drawerIn { from { opacity: 0; } to { opacity: 1; } }
+/* the four occasions: plain name from the start, the full label stamped on when filed; one fixed size */
+.occs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.occ { position: relative; height: 64px; padding: 4px 8px; border: 2px dashed rgba(244,236,217,.55); border-radius: 3px; background: rgba(244,236,217,.06); color: var(--cream);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; cursor: pointer; overflow: hidden; }
+.occ .on { font: 800 17px/1.15 var(--sans); letter-spacing: .01em; }
+.occ .ol { display: none; }
+.occ.filed { background: var(--card); border: 2px solid var(--red); color: var(--navy); justify-content: flex-start; padding-top: 3px; }
+.occ.filed .on { font: 700 15px/1.2 var(--sans); color: var(--mute); }
+.occ.filed .ol { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 800 15px/1.17 var(--sans); color: var(--red); letter-spacing: -.005em; }
+.occ.fresh .ol { animation: occIn .35s cubic-bezier(.2,1.4,.45,1) both; }
+@keyframes occIn { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+.occ.hinted { outline: 4px dashed var(--cream); outline-offset: -3px; }
 
 /* ---------- MEMO: requests ---------- */
 .introcard { text-align: center; padding: 6px 4px 0; }

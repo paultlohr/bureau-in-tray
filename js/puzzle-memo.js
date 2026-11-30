@@ -59,7 +59,7 @@
         '<div class="reqhead"><h2 id="reqLabel"></h2><p class="note" id="reqNote"></p></div>' +
         '<div class="choices" id="choices"></div>' +
         '<button type="button" class="others" data-act="others"><span class="shuf" aria-hidden="true">&#8644;</span> ' + esc(MC.showOthers) + "</button>";
-      B.show(html, { name: "memo-request", lock: 400 });
+      B.show(html, { name: "memo-request" });
       B.setBar([B.trayButton, { label: MC.back, id: "backBtn", act: back }]);
       B.on('[data-act="others"]', function () { var k = KEYS[st().step]; st().pages[k] = (st().pages[k] || 0) + 1; fill(true); });
       B.wireDD1();
@@ -77,7 +77,7 @@
     ch.innerHTML = choicesHtml(key, opts);
     if (!B.reduced) { ch.classList.remove("fresh"); void ch.offsetWidth; ch.classList.add("fresh"); }
     B.on("[data-c]", function () { choose(parseInt(this.getAttribute("data-c"), 10), this); }, ch);
-    B.lock(sameStep ? 250 : 400);
+    B.lock(120);   // new slips under the finger: ignore only a double tap
     if (!sameStep) B.announce(B.fmt(MC.itemOf, { N: s.step + 1, T: MC.requests.length }) + ". " + r.label + ". " + r.note);
     // keep the heading in view if the page had been scrolled (never jumps when it is already visible)
     B.reveal(document.querySelector(".reqtop"), "ifneeded");
@@ -87,12 +87,13 @@
     s.picks[key] = idx;
     Array.prototype.forEach.call(document.querySelectorAll(".choice"), function (c) { c.classList.remove("pick"); });
     el.classList.add("pick");
-    B.lock(600);
+    var pause = B.reduced ? 80 : 260;
+    B.lock(pause + 120);   // until the next slips are in place, plus a double tap
     setTimeout(function () {
       if (document.body.getAttribute("data-screen") !== "memo-request") return;
       if (s.step < KEYS.length - 1) { s.step++; fill(false); }
       else reveal({ animate: true });
-    }, B.reduced ? 80 : 260);
+    }, pause);
   }
   function back() {
     var s = st();
@@ -139,7 +140,7 @@
       if (phase === "lines") {
         var el = lines[i]; showEl(el); i++;
         var isLabel = el.getAttribute("data-line") === "rl";
-        if (i >= lines.length) { phase = "peak"; revealTimer = setTimeout(next, readMs(words(r.ending)) + 300); return; }
+        if (i >= lines.length) { phase = "peak"; linesDone(); revealTimer = setTimeout(next, readMs(words(r.ending)) + 300); return; }
         // The ruling label stands alone for a beat before the ruling.
         revealTimer = setTimeout(next, isLabel ? 1600 : readMs(el.textContent.split(/\s+/).length));
         return;
@@ -162,15 +163,17 @@
       block.classList.remove("later");
       if (animate) block.classList.add("lineIn");
       document.body.setAttribute("data-reveal", "done");
-      setFinalBar(r, mi, picks, shared, link);
       if (animate) B.reveal(block, "top");
     }
+    // The moment every line is showing, "Show the rest" has nothing left to
+    // do, so the bar changes to the card's own bar at once (review 7).
+    function linesDone() { setFinalBar(r, mi, picks, shared, link); }
     // "Show the rest": every line at once, then the stamp in the middle of the screen, then the card.
     function rest() {
       if (phase !== "lines") return;
       clearTimeout(revealTimer);
       lines.forEach(function (l) { l.classList.remove("later"); });
-      i = lines.length; phase = "peak"; next();
+      i = lines.length; phase = "peak"; linesDone(); next();
     }
     var revealTimer2 = null;
     B.onLeave(function () { clearTimeout(revealTimer); clearTimeout(revealTimer2); });
@@ -179,7 +182,7 @@
       lines.forEach(function (l) { l.classList.remove("later"); });
       stampEl.classList.remove("later");
       if (!shared && !B.state.filed.memo) B.markFiled("memo");
-      phase = "done"; showCard();
+      phase = "done"; setFinalBar(r, mi, picks, shared, link); showCard();
       B.announce(r.re + ". " + E.plain(r.ending) + " " + r.stamp + ".");
       return;
     }
@@ -205,13 +208,16 @@
     var canShare = canShareFiles();
     var actions = shared
       ? '<p class="landnote">' + esc(MC.landingNote) + "</p>"
-      : '<div class="actions' + (canShare ? "" : " one") + '">' +
+      // Save (and Share where the phone can) with "Draft another memo" right
+      // beside them, so the second memo is seen without scrolling (review 7).
+      : '<div class="actions">' +
           (canShare ? '<button type="button" class="btn ghost" data-act="share" id="shareBtn">' + esc(MC.share) + "</button>" : "") +
-          '<button type="button" class="btn ghost" data-act="save" id="saveBtn">' + esc(MC.saveCard) + "</button></div>" +
+          '<button type="button" class="btn ghost" data-act="save" id="saveBtn">' + esc(MC.saveCard) + "</button>" +
+          '<button type="button" class="btn ghost' + (canShare ? " full" : "") + '" data-act="another" id="anotherBtn">' + esc(MC.draftAnother) + "</button></div>" +
+        '<p class="cardnote" id="cardNote" aria-live="polite"></p>' +
         '<details class="more"><summary>' + esc(MC.more) + '</summary><div class="morein">' +
           '<button type="button" class="btn ghost" data-act="link" id="linkBtn">' + esc(MC.copyLink) + '</button><div id="linkSlot"></div>' +
-          '<button type="button" class="btn ghost" data-act="redraft" id="redraftBtn">' + esc(MC.redraft) + "</button></div></details>" +
-        '<p class="cardnote" id="cardNote" aria-live="polite"></p>';
+          '<button type="button" class="btn ghost" data-act="redraft" id="redraftBtn">' + esc(MC.redraft) + "</button></div></details>";
     var hollis = shared ? "" : hollisNote(r, picks);
     return '<section class="cardblock later" id="cardBlock" aria-label="' + esc(MC.cardHeading) + '">' +
       '<div id="cardSlot" class="cardslot"></div>' + actions +
@@ -220,8 +226,7 @@
   function hollisNote(r, picks) {
     var seed = B.state.batch ? B.state.batch.seed : 0, t = MC.hollisAfter[seed % MC.hollisAfter.length];
     var segs = E.fill(t, r.words);
-    return '<div class="hollisnote"><div class="hdr">' + esc(MC.hollisFrom) + '</div><p class="hq">' + B.segHtml(segs) + '</p><p>' + esc(MC.hollisInvite) + "</p>" +
-      '<button type="button" class="btn ghost full" data-act="another" id="anotherBtn">' + esc(MC.draftAnother) + "</button></div>";
+    return '<div class="hollisnote"><div class="hdr">' + esc(MC.hollisFrom) + '</div><p class="hq">' + B.segHtml(segs) + "</p></div>";
   }
   function fbHref(link) { return "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(link); }
   function setFinalBar(r, mi, picks, shared, link) {
@@ -236,13 +241,14 @@
   function wireCardBlock(r, mi, picks, shared, link) {
     var box = document.getElementById("cardBlock");
     function note(t) { var n = document.getElementById("cardNote"); if (n) n.textContent = t; B.announce(t); }
+    noteFn = note;
     B.on('[data-act="save"]', function () { save(r); }, box);
     B.on('[data-act="share"]', function () {
       if (!lastCard || !lastCard.file) return overlay(lastCard ? lastCard.url : "");
       // Called straight from the tap, so the phone treats it as the player's own action.
       // Only a real failure shows the picture; closing the share sheet does nothing.
       try {
-        navigator.share({ files: [lastCard.file], title: r.re, url: link }).catch(function (err) {
+        navigator.share({ files: [lastCard.file], title: r.re, url: link }).then(function () { note(MC.savedShared); }, function (err) {
           if (err && err.name !== "AbortError") overlay(lastCard.url);
         });
       } catch (e) { overlay(lastCard.url); }
@@ -287,12 +293,14 @@
     var ua = navigator.userAgent || "";
     return /FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|Snapchat|; wv\)/.test(ua) || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   }
+  // The one confirmation after Save or Share: one line, in one place (#cardNote).
+  var noteFn = function () {};
   function overlay(url) {
     if (!url || document.querySelector(".overlay")) return;
     var o = document.createElement("div"); o.className = "overlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", MC.saveCard);
     o.innerHTML = "<p>" + esc(MC.pressHold) + '</p><img alt="Memo card" src="' + url + '"><p>' + esc(MC.openInBrowser) + '</p><button type="button" class="btn">' + esc(MC.close) + "</button>";
     document.body.appendChild(o);
-    o.querySelector("button").addEventListener("click", function () { o.remove(); });
+    o.querySelector("button").addEventListener("click", function () { o.remove(); noteFn(MC.savedShown); });
     o.querySelector("button").focus({ preventScroll: true });
   }
   function save(r) {
@@ -303,6 +311,7 @@
         if (!blob) return overlay(lastCard.url);
         var a = document.createElement("a"), u = URL.createObjectURL(blob);
         a.href = u; a.download = "bureau-memo-" + r.id + ".png"; document.body.appendChild(a); a.click(); a.remove();
+        noteFn(MC.savedDownload);
         setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
       }, "image/png");
     } catch (e) { overlay(lastCard.url); }

@@ -13,6 +13,12 @@
      of a list. Do not reorder or delete, because shared links store each pick
      as its position in the list. If an entry must go, replace its words with
      a different entry instead of deleting it.
+   - Misfiled Items is shown as "occasions": each drawer has a plain "name"
+     shown from the start and a funny "label" stamped on when filed. The
+     dealing rules (one of "exclusive" per board, no shared key words) are
+     set in the misfiled section below.
+   - Field Copy opens on Copy 1; going back costs a short wait and one of
+     the "backComments" (keep at least eight; they rotate).
    - After any change, run the checkers (see README.md):
        node tools/check_content.js
        node tools/memo_matrix.js     (then skim tools/out/memo_matrix.txt)
@@ -51,10 +57,12 @@ window.BUREAU_CONTENT = {
     filed: "Filed",
     rows: {
       fieldcopy: { title: "Inspection of Field Copy", line: "Two copies of one form. They matched when issued." },
-      misfiled:  { title: "Misfiled Items", line: "Sixteen items. Four drawers. Nobody labeled anything." },
+      misfiled:  { title: "Misfiled Items", line: "Sixteen items from four occasions. Nobody wrote down which." },
       memo:      { title: "The Memo", line: "The Bureau requires seven (7) items. It will not say why." }
     },
     allFiledLine: "All three items are filed. A memo has arrived.",
+    rowNo: { misfiled: "Occasion audit", memo: "Sealed memo" },
+    newBatchNote: "Process another batch: new forms, new occasions, a new memo.",
     readClosing: "Read the memo",
     newBatch: "Process another batch",
     batchLabel: "Batch no.",
@@ -102,24 +110,53 @@ window.BUREAU_CONTENT = {
      =================================================================== */
   fieldcopy: {
     title: "Inspection of Field Copy",
-    instruction: "Tap each line on Copy 2 that changed. Copy 1 shows what it said before.",
+    /* The form opens on Copy 1 (the original). Nothing on it can be tapped.
+       "Inspect Copy 2" goes to the field copy at once. Going back to Copy 1
+       is a request to Records: a short wait (3 s, then 4 s, then 5 s), three
+       small stamps and one of the backComments below. */
+    copy1Msg: "This is the original, as issued. Read it. Then inspect the field copy.",
+    copy1Again: "Copy 1, as issued. It has not changed. Inspect Copy 2 when ready.",
+    instruction: "Tap each line that changed. Five lines do not match Copy 1.",
     flipLabel: "Which copy is showing",
     copy1Tab: "Copy 1",
     copy1Sub: "Original",
+    copy1Request: "Request it",
+    copy1RequestLabel: "Request Copy 1",
     copy2Tab: "Copy 2",
+    inspect: "Inspect Copy 2",
     copy1Head: "Copy 1 · Original",
-    copy1Note: "For reference. Nothing to mark here.",
-    copy2Head: "Copy 2 · Field",
+    copy1Note: "As issued. Nothing to mark here.",
+    copy2Head: "Copy 2 · Field copy",
     copy2Note: "Tap each line that changed.",
-    nowCopy1: "Now showing Copy 1, the original. Tap Copy 2 to go back and mark lines.",
     nowCopy2: "Now showing Copy 2, the field copy. Tap each line that changed.",
     counter: "{N} of {T} found",
     foundSr: "Marked as changed.",
+    was: "Was:",
     solvedMsg: "Inspection complete. The form has been stamped.",
     copy1Said: "Copy 1 said:",
-    onCopy1: "This is Copy 1. It is very tidy. Tap Copy 2 to mark a line.",
     stamp: "INSPECTED",
     hint: "The Bureau suggests looking at the {LABEL} line. Closely.",
+    /* the wait for Copy 1 */
+    waitTitle: "Requisition filed",
+    waitLine: "Retrieving Copy 1 from Records.",
+    waitSr: "Copy 1 requested. Records will have it shortly.",
+    waitDone: "Copy 1 is showing.",
+    waitStamps: ["RECEIVED", "APPROVED", "RELEASED"],
+    neverMind: "Never mind",
+    cancelled: "Request withdrawn. Copy 2 stays on the desk.",
+    /* one per request; they rotate and the same one never shows twice in a row */
+    backComments: [
+      "Copy 1 has been requested. Records is walking it over.",
+      "Copy 1 is being retrieved. Records would like to know why.",
+      "Records has located Copy 1. It was under Copy 2.",
+      "Your request has been stamped, initialed and stamped again.",
+      "Copy 1 is on its way. It is taking the stairs.",
+      "Records reports Copy 1 was just here. It is being brought back.",
+      "The request has been noted. The Bureau is not keeping count. It is keeping count.",
+      "Copy 1 is coming. DD-1 is sitting on it. Negotiations are under way.",
+      "Records asks that Copy 1 be returned in the condition it was issued.",
+      "Copy 1 has been signed out. Please initial here, and here."
+    ],
     matchLines: [
       "This line matches. The Bureau is relieved, briefly.",
       "This line matches Copy 1. The Bureau is as surprised as anyone.",
@@ -183,56 +220,73 @@ window.BUREAU_CONTENT = {
   },
 
   /* ===================================================================
-     PUZZLE: MISFILED ITEMS
-     Eight drawers, six candidate items each. Per play four drawers and
-     four items from each are dealt. "alt" lists OTHER drawers an item
-     could plausibly belong in (the red herrings). tools/check_drawers.js
-     proves every board the game can deal has exactly one grouping.
+     PUZZLE: MISFILED ITEMS (shown to the player as "occasions")
+     Eight occasions, six candidate items each. Per play four occasions and
+     four items from each are dealt. The four slots at the top show each
+     occasion's plain "name" from the start; filing a right four stamps the
+     full "label" onto its slot, and the "line" goes in the message strip.
+     (Inside the code an occasion is still called a drawer; ids stay.)
+     "alt" lists OTHER occasions an item could plausibly belong to (the red
+     herrings). Dealing rules (js/engine.js): at most one occasion from
+     "exclusive" per board; no two tiles from different occasions share a
+     key word (worked out from the items, ignoring "ignoreWords"); exactly
+     one grouping; every occasion has a tile that fits nowhere else, which
+     is the only kind of tile the Hint and "Show me one" ever point at.
+     tools/check_drawers.js proves all of it for every seed and prints the
+     key-word list.
      =================================================================== */
   misfiled: {
     title: "Misfiled Items",
-    instruction: "Tap four that go together. Then File.",
+    instruction: "Sixteen items, four occasions. Tap the four that belong to one occasion. Then File.",
     fourAlready: "Four are already chosen. Tap one again to put it back.",
-    filedTitle: "Filed",
-    drawersLabel: "Drawers filed (tap one to open it)",
-    solvedMsg: "All four drawers are filed.",
-    solvedLabel: "Drawer audit, complete",
+    occasionsLabel: "The four occasions",
+    solvedMsg: "All four occasions are filed.",
+    solvedLabel: "Occasion audit, complete",
     fileButton: "File",
-    drawersFiled: "Drawers filed",
     stamp: "FILED",
-    hint: "The Bureau suggests {TILE}. It has three colleagues on this desk.",
+    /* Hint, step 1 (names an occasion), then step 2 (one item that fits only that occasion) */
+    hintOccasion: "Start with {OCC}. Four items on this desk belong to it.",
+    hint: "The Bureau suggests {TILE}. It fits only {OCC}.",
+    /* first visit only, until the first set is filed: never a blocking tutorial */
+    slotOpen: "{OCC}: four items on this desk belong to it. Not filed yet.",
+    showOne: "Show me one",
+    showOneMsg: "The Bureau has started one: {OCC}. Find the fourth.",
     threeRight: [
-      "Three of these belong together. The fourth is under review.",
-      "Three of these belong together. The fourth has been referred elsewhere.",
-      "Three of these share a drawer. The fourth was only visiting."
+      "Three of these belong to one occasion. The fourth is under review.",
+      "Three of these share an occasion. The fourth has been referred elsewhere.",
+      "Three of these were on the same occasion. The fourth was only visiting."
     ],
     wrong: [
-      "A reasonable grouping. Not the official one.",
-      "These four have never met. The Bureau will not force it.",
-      "The drawer was opened. It did not agree.",
-      "The Bureau sees what you mean. The drawer does not."
+      "These four were never on the same occasion. Try four from one.",
+      "A reasonable grouping. Not one occasion, though. Try four from one.",
+      "These four have never met. Try four from one occasion.",
+      "The Bureau sees what you mean. The occasions do not. Try four from one."
     ],
     endings: [
       "Sixteen items filed. One drawer will not close all the way.",
       "Sixteen items filed. The Bureau has labeled the labels.",
-      "All four drawers are shut. Something is still in a pocket somewhere."
+      "All four occasions are filed. Something is still in a pocket somewhere."
     ],
+    /* at most one of these per board (each can hold a leaf, a rock, a stick) */
+    exclusive: ["pocket", "hand", "park"],
+    /* small words that never make two items look alike */
+    ignoreWords: ["a", "an", "the", "in", "of", "is", "it", "we", "i", "to", "on", "at", "and", "for", "that", "this", "what", "are", "can", "one", "two", "three", "more", "other", "after"],
     drawers: [
-      { id: "pocket", label: "Found in a pocket, after the wash", line: "The load has been inspected. It was mostly pocket.",
+      { id: "pocket", name: "Laundry day", label: "Found in a pocket, after the wash", line: "The load has been inspected. It was mostly pocket.",
         items: [ { t: "A rock", alt: ["park"] }, { t: "Crayon" }, { t: "Two stickers" }, { t: "Tissue, in pieces" }, { t: "An acorn", alt: ["park"] }, { t: "Bottle cap" } ] },
-      { id: "lights", label: "Requested after lights out", line: "Each request is reasonable. There will be a fifth.",
+      { id: "lights", name: "Bedtime", label: "Requested after lights out", line: "Each request is reasonable. There will be a fifth.",
         items: [ { t: "I need water", alt: ["car"] }, { t: "One more hug" }, { t: "Shark questions", alt: ["car"] }, { t: "Bathroom", alt: ["car"] }, { t: "The hall light" }, { t: "The other pillow" } ] },
-      { id: "threat", label: "Classified by the Unit as a threat", line: "Each threat has been reviewed. The Bureau has moved its chair back.",
+      { id: "threat", name: "Known hazards", label: "Classified by the Unit as a threat", line: "Each threat has been reviewed. The Bureau has moved its chair back.",
         items: [ { t: "The bath drain" }, { t: "Haircut" }, { t: "A sock seam", alt: ["outfit"] }, { t: "Shirt tag" }, { t: "The vacuum" }, { t: "The blender" } ] },
-      { id: "dinner", label: "Accepted by the Unit as dinner", line: "Dinner has been served. Most of it was beige.",
+      { id: "dinner", name: "Dinner", label: "Accepted by the Unit as dinner", line: "Dinner has been served. Most of it was beige.",
         items: [ { t: "Plain noodles" }, { t: "A grape, in quarters", alt: ["pocket"] }, { t: "Half a cracker", alt: ["pocket", "hand"] }, { t: "Toast, in triangles" }, { t: "Three peas" }, { t: "The bread part" } ] },
-      { id: "car", label: "Said in the car, at minute one", line: "All four were said before the end of the driveway.",
+      { id: "car", name: "The car", label: "Said in the car, at minute one", line: "All four were said before the end of the driveway.",
         items: [ { t: "Are we there yet" }, { t: "I need the bathroom", alt: ["lights"] }, { t: "Hungry", alt: ["lights"] }, { t: "Is this the way" }, { t: "What is that cow doing" }, { t: "Can we go home" } ] },
-      { id: "outfit", label: "Worn to breakfast, on purpose", line: "The outfit was approved by the Unit. The Bureau was not consulted.",
+      { id: "outfit", name: "Getting dressed", label: "Worn to breakfast, on purpose", line: "The outfit was approved by the Unit. The Bureau was not consulted.",
         items: [ { t: "Rain boots" }, { t: "A cape" }, { t: "Swim goggles" }, { t: "A paper crown" }, { t: "One sock", alt: ["pocket", "hand"] }, { t: "Shirt, inside out" } ] },
-      { id: "hand", label: "Handed to the Operator, to hold", line: "The Operator is holding all of it. Nobody asked the Operator.",
+      { id: "hand", name: "Errands", label: "Handed to the Operator, to hold", line: "The Operator is holding all of it. Nobody asked the Operator.",
         items: [ { t: "A wet leaf", alt: ["park"] }, { t: "Banana peel" }, { t: "Half a sandwich", alt: ["dinner"] }, { t: "A used straw" }, { t: "One shoe", alt: ["outfit"] }, { t: "Tiny rock", alt: ["pocket", "park"] } ] },
-      { id: "park", label: "Carried home from the park", line: "The park has been notified. The park does not want any of it back.",
+      { id: "park", name: "The park", label: "Carried home from the park", line: "The park has been notified. The park does not want any of it back.",
         items: [ { t: "Stick", alt: ["hand"] }, { t: "A pine cone" }, { t: "Feather", alt: ["hand", "pocket"] }, { t: "Sand, in a shoe", alt: ["outfit"] }, { t: "A dandelion", alt: ["hand"] }, { t: "A bigger stick" } ] }
     ]
   },
@@ -248,7 +302,7 @@ window.BUREAU_CONTENT = {
     introTitle: "The Bureau requires seven (7) items.",
     introLines: [
       "It will not say why.",
-      "Pick each item from the list. You will not see the memo until it is finished. Every item is accepted.",
+      "Pick one item from each list. There is no right answer: every item is accepted. You will not see the memo until it is finished.",
       "Better with two. One reads the requests aloud. The other picks."
     ],
     begin: "Begin",
@@ -275,7 +329,6 @@ window.BUREAU_CONTENT = {
       "The Bureau has kept a copy. It has filed {ITEM} under Evidence.",
       "Noted: \"{REASON}.\" The Bureau has heard this one before, at this desk."
     ],
-    hollisInvite: "Another memo is on file. Nobody has seen it either.",
     draftAnother: "Draft another memo",
     landingTop: "The words in red were picked without seeing the memo. The Bureau did the rest.",
     landingNote: "The Field Office chose the words in red without seeing the memo. A blank one has been issued to you. Seven (7) items. No typing.",
@@ -292,6 +345,10 @@ window.BUREAU_CONTENT = {
     linkCopied: "Link copied. It opens on this exact memo.",
     linkManual: "Press and hold the link to copy it.",
     pressHold: "Press and hold the picture to save it.",
+    /* the one confirmation after Save the card / Share (shown under the buttons) */
+    savedDownload: "The card has been filed in your downloads.",
+    savedShared: "The card has been handed to your phone. Where it goes next is up to you.",
+    savedShown: "The card was shown for saving. If it was saved, it is in your photos. The Bureau has not checked.",
     openInBrowser: "If saving does not work, open this page in your phone's browser from the ... menu.",
     close: "Close",
     shareKicker: "A memo from another Field Office",
@@ -307,7 +364,7 @@ window.BUREAU_CONTENT = {
       { key: "FOOD",   label: "A small food", note: "Partly eaten is acceptable." },
       { key: "ANIMAL", label: "An animal", note: "The Bureau has no preference." },
       { key: "REASON", label: "A reason a child gives", note: "It will be accepted. That is the problem." },
-      { key: "ENDING", label: "How this ends", note: "The Bureau has not decided. You will." }
+      { key: "ENDING", label: "How this ends", note: "Pick one. You will find out what it means." }
     ],
 
     /* ---------- POOLS (add new entries at the END only) ---------- */

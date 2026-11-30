@@ -30,12 +30,28 @@
   function fmt(t, o) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
   B.esc = esc; B.segHtml = segHtml; B.fmt = fmt;
 
-  var lockUntil = 0;
-  // Ignore taps for a moment after the screen changes, so a shaky double tap
-  // does not land on whatever appears under the finger.
-  function guard(fn) { return function (ev) { if (Date.now() < lockUntil) { if (ev) ev.preventDefault(); return; } return fn.call(this, ev); }; }
+  // Tap protection (review 7: the old 350 ms lock dropped deliberate early taps).
+  // A tap is ignored only if
+  //  - its press started on the PREVIOUS screen (the same finger, still going
+  //    down when the screen changed), or
+  //  - it comes within 120 ms of a screen change, faster than anyone can
+  //    see the new screen and aim (this catches a shaky double tap), or
+  //  - a puzzle asked for a short pause (B.lock, e.g. while a stamp lands).
+  // A keyboard press has no finger and is never ignored for the first rule.
+  var SCREEN_GUARD = 120;
+  var lockUntil = 0, shownAt = -1, lastDown = -1;
+  var now = function () { return (window.performance && performance.now) ? performance.now() : Date.now(); };
+  document.addEventListener("pointerdown", function () { lastDown = now(); }, true);
+  function guard(fn) {
+    return function (ev) {
+      var t = now();
+      var sameSequence = ev && ev.detail > 0 && lastDown >= 0 && lastDown < shownAt;
+      if (t < lockUntil || sameSequence) { if (ev) ev.preventDefault(); B.dropped = (B.dropped || 0) + 1; return; }
+      return fn.call(this, ev);
+    };
+  }
   B.guard = guard;
-  B.lock = function (ms) { lockUntil = Date.now() + (ms || 350); };
+  B.lock = function (ms) { lockUntil = Math.max(lockUntil, now() + (ms || SCREEN_GUARD)); };
 
   function setBand(l, r) { $("#bandL").textContent = l || "Bureau of Human Maintenance"; $("#bandR").textContent = r || ""; }
   B.setBand = setBand;
@@ -97,7 +113,8 @@
     if (animate) screenEl.classList.add("enter");
     screenEl.innerHTML = html + '<p class="sat">' + esc(C.book.satire) + "</p>";
     window.scrollTo(0, 0);
-    B.lock(opts.lock || 350);
+    shownAt = now(); lockUntil = 0;
+    B.lock(opts.lock || SCREEN_GUARD);
     try { screenEl.focus({ preventScroll: true }); } catch (e) { /* old browsers */ }
     document.body.setAttribute("data-screen", opts.name || "");
     if (animate) swapTimer = setTimeout(function () {
@@ -226,7 +243,7 @@
     var st = B.state, b = st.batch, T = C.tray;
     if (B.allFiled() && !st.closingSeen) { st.closingSeen = true; saveBatch(); return showClosing(); }
     setBand("Bureau of Human Maintenance", "");
-    var nos = { fieldcopy: C.fieldcopy.forms[b.fieldcopy.formIndex].no, misfiled: "Drawer audit", memo: "Sealed memo" };
+    var nos = { fieldcopy: C.fieldcopy.forms[b.fieldcopy.formIndex].no, misfiled: T.rowNo.misfiled, memo: T.rowNo.memo };
     var rows = ORDER.map(function (k, i) {
       var r = T.rows[k], f = !!st.filed[k];
       return '<button type="button" class="row' + (f ? " filed" : "") + '" data-go="' + k + '" aria-label="' + esc((i + 1) + ". " + r.title + ". " + (f ? T.filed : T.open)) + '">' +
@@ -235,7 +252,7 @@
         (f ? '<span class="mini-stamp">' + A.stamp("FILED", { fs: 46, seed: i + 3 }) + "</span>" : '<span class="st">' + esc(T.open) + "</span>") +
         '</span><span class="t">' + esc(r.title) + '</span><span class="l">' + esc(r.line) + "</span></span></button>";
     }).join("");
-    var all = B.allFiled() ? '<div class="allfiled" id="allfiled"><p>' + esc(T.allFiledLine) + '</p><button type="button" class="btn ghost" data-act="closing">' + esc(T.readClosing) + "</button></div>" : "";
+    var all = B.allFiled() ? '<div class="allfiled" id="allfiled"><p>' + esc(T.allFiledLine) + '</p><button type="button" class="btn ghost" data-act="closing">' + esc(T.readClosing) + '</button><p class="nextnote">' + esc(T.newBatchNote) + "</p></div>" : "";
     var html =
       '<div class="shead trayhead">' + A.seal(64) + '<div><p class="kicker">' + esc(T.kicker) + "</p><h1>" + esc(T.title) + '</h1></div>' + B.dd1Html("tray") + "</div>" +
       '<p class="plain">' + esc(T.subtitle) + "</p>" +
@@ -268,7 +285,8 @@
       '<div class="memo"><div class="hdr">' + esc(K.to) + "<br>" + esc(K.from) + "<br>" + esc(K.re) + "</div>" +
       paras.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
       '<div class="signrow"><div><div class="sig">' + esc(K.sign) + '</div><div class="sigt">' + esc(K.signTitle) + "</div>" + B.stampHtml(K.stamp, true, -4) + "</div>" +
-      '<div class="hollis"><img src="assets/chars/hollis_stamp.webp" width="120" height="159" alt="' + esc(K.hollisAlt) + '"></div></div></div></div>';
+      '<div class="hollis"><img src="assets/chars/hollis_stamp.webp" width="120" height="159" alt="' + esc(K.hollisAlt) + '"></div></div></div>' +
+      '<p class="nextnote closingnext">' + esc(C.tray.newBatchNote) + "</p></div>";
     show(html, { name: "closing" });
     setBar([B.trayButton, { label: C.tray.newBatch, cls: "red", id: "newBatchBtn", act: function () { B.newBatch(); } }]);
     B.wireDD1();

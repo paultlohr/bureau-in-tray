@@ -164,19 +164,82 @@
     return tiles;
   }
 
-  // Deal a board: four drawers, four items each, positions shuffled.
-  // A draw is kept only if it has exactly one grouping (see countGroupings);
+  /* Dealing rules (review 7):
+     1. At most one occasion from misC.exclusive on a board (pocket, hand and
+        park can each hold a leaf, a rock or a stick, so two of them on one
+        board turns sorting into guesswork).
+     2. No two tiles from DIFFERENT occasions share a key word (rock, sock,
+        shoe, bathroom, half, shirt, need...). Key words are worked out from
+        the content: any word, after misC.ignoreWords and a plain plural
+        rule, that appears in tiles of two or more occasions.
+     3. Exactly one grouping (countGroupings).
+     4. Every occasion on the board has at least one tile that fits no other
+        occasion on the board, so the Hint can always point at a safe one. */
+  function words(t, ignore) {
+    return String(t).toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter(function (w) { return w && ignore.indexOf(w) < 0; })
+      .map(function (w) { return w.length > 3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w; });
+  }
+  var kwCache = null, kwFor = null;
+  function keyWords(misC) {
+    if (kwFor === misC && kwCache) return kwCache;
+    var ignore = misC.ignoreWords || [], seen = {};
+    misC.drawers.forEach(function (d) { d.items.forEach(function (it) { words(it.t, ignore).forEach(function (w) { (seen[w] = seen[w] || {})[d.id] = true; }); }); });
+    var out = Object.keys(seen).filter(function (w) { return Object.keys(seen[w]).length > 1; }).sort();
+    kwFor = misC; kwCache = out;
+    return out;
+  }
+  function legalDrawerSet(misC, ids) {
+    var ex = misC.exclusive || [];
+    return ids.filter(function (id) { return ex.indexOf(id) >= 0; }).length <= 1;
+  }
+  // Two tiles from different occasions that share a key word, or null.
+  function keyWordClash(misC, tiles) {
+    var kw = keyWords(misC), ignore = misC.ignoreWords || [], owner = {};
+    for (var i = 0; i < tiles.length; i++) {
+      var ws = words(tiles[i].t, ignore);
+      for (var j = 0; j < ws.length; j++) {
+        if (kw.indexOf(ws[j]) < 0) continue;
+        var o = owner[ws[j]];
+        if (o && o.drawer !== tiles[i].drawer) return { word: ws[j], a: o.t, b: tiles[i].t };
+        if (!o) owner[ws[j]] = tiles[i];
+      }
+    }
+    return null;
+  }
+  // A tile "fits only its own occasion here" when none of its alt occasions is on the board.
+  function cleanTile(t, drawerIds) { return !(t.alt || []).some(function (a) { return drawerIds.indexOf(a) >= 0; }); }
+  function everyOccasionHasCleanTile(tiles, ids) {
+    return ids.every(function (id) { return tiles.some(function (t) { return t.drawer === id && cleanTile(t, ids); }); });
+  }
+  function fairDraw(misC, tiles, ids) {
+    return countGroupings(tiles, ids) === 1 && !keyWordClash(misC, tiles) && everyOccasionHasCleanTile(tiles, ids);
+  }
+  // Four occasions in shuffled order, skipping any that would break rule 1.
+  function pickDrawers(misC, rnd) {
+    var ex = misC.exclusive || [], out = [], haveEx = false;
+    shuffle(misC.drawers.map(function (d) { return d.id; }), rnd).forEach(function (id) {
+      if (out.length >= 4) return;
+      var isEx = ex.indexOf(id) >= 0;
+      if (isEx && haveEx) return;
+      if (isEx) haveEx = true;
+      out.push(id);
+    });
+    return out;
+  }
+
+  // Deal a board: four occasions, four items each, positions shuffled.
+  // A draw is kept only if it passes all four rules above (fairDraw);
   // tools/check_drawers.js checks every draw this function can produce.
   function dealMisfiled(misC, seed, attempt) {
     var rnd = rngFor(seed, "misfiled|" + (attempt || 0));
-    var ids = shuffle(misC.drawers.map(function (d) { return d.id; }), rnd).slice(0, 4);
+    var ids = pickDrawers(misC, rnd);
     var itemIdx, tiles, tries = 0;
     do {
       itemIdx = ids.map(function (id) { return shuffle(range(drawerById(misC, id).items.length), rnd).slice(0, 4).sort(); });
       tiles = tilesFor(misC, ids, itemIdx);
       tries++;
-    } while (countGroupings(tiles, ids) !== 1 && tries < 400);
-    if (countGroupings(tiles, ids) !== 1) {
+    } while (!fairDraw(misC, tiles, ids) && tries < 400);
+    if (!fairDraw(misC, tiles, ids)) {
       // Safety net: walk through every possible draw for these drawers, from
       // a random starting point, until a fair one turns up. The checker
       // proves every drawer set has at least one fair draw.
@@ -187,7 +250,7 @@
         var x = (start + k) % total;
         itemIdx = [subs[x % S], subs[Math.floor(x / S) % S], subs[Math.floor(x / (S * S)) % S], subs[Math.floor(x / (S * S * S)) % S]];
         tiles = tilesFor(misC, ids, itemIdx);
-        if (countGroupings(tiles, ids) === 1) break;
+        if (fairDraw(misC, tiles, ids)) break;
       }
     }
     var order = shuffle(range(16), rnd);
@@ -198,7 +261,49 @@
     };
   }
 
-  /* ---------------- field copy ---------------- */
+  /* ---------------- misfiled: Hint and "Show me one" ----------------
+     Both work on one unfiled occasion: the one the player has started on
+     most (counting selected tiles), else the first unfiled one in slot
+     order, skipping any whose safe tiles are all already selected. They
+     only ever point at a "clean" tile: one that fits no other occasion
+     dealt on this board, never a red herring. */
+  function hintOccasion(board, found, sel) {
+    sel = sel || [];
+    var left = board.drawers.filter(function (d) { return found.indexOf(d) < 0; });
+    if (!left.length) return null;
+    function freeClean(id) { return board.tiles.some(function (t, i) { return t.drawer === id && sel.indexOf(i) < 0 && cleanTile(t, board.drawers); }); }
+    var best = null, bestN = -1;
+    left.forEach(function (id) {
+      if (!freeClean(id)) return;
+      var n = sel.filter(function (i) { return board.tiles[i].drawer === id; }).length;
+      if (n > bestN) { bestN = n; best = id; }
+    });
+    return best || left[0];
+  }
+  function hintTile(board, occ, sel, salt) {
+    sel = sel || [];
+    var clean = [], free = [];
+    board.tiles.forEach(function (t, i) { if (t.drawer === occ && cleanTile(t, board.drawers)) { clean.push(i); if (sel.indexOf(i) < 0) free.push(i); } });
+    var pool = free.length ? free : clean;
+    return pool.length ? pool[(salt || 0) % pool.length] : -1;
+  }
+  // Three tiles of one occasion, already selected; the player finds the
+  // fourth. The tricky ones (tiles that could pass for another occasion on
+  // this board) are the ones shown, so the fourth left to find is always a
+  // safe one: it fits no other occasion here.
+  function showOne(board, found, salt) {
+    var occ = hintOccasion(board, found, []);
+    if (!occ) return null;
+    var mine = []; board.tiles.forEach(function (t, i) { if (t.drawer === occ) mine.push(i); });
+    var clean = mine.filter(function (i) { return cleanTile(board.tiles[i], board.drawers); });
+    var leave = clean[(salt || 0) % clean.length];
+    return { occasion: occ, tiles: mine.filter(function (i) { return i !== leave; }), fourth: leave };
+  }
+
+  /* ---------------- field copy ----------------
+     The form, the seven lines shown and which five changed are fixed once,
+     from the seed, and frozen: flipping between copies only shows or hides
+     what is already on the page and can never change a value. */
   function dealFieldCopy(fcC, seed, formIndex) {
     var rnd = rngFor(seed, "fieldcopy");
     if (formIndex == null) formIndex = Math.floor(rnd() * fcC.forms.length);
@@ -206,7 +311,7 @@
     var idx = shuffle(range(n), rngFor(seed, "fieldcopy|fields"));
     var changed = idx.slice(0, 5), same = idx.slice(5, 7);
     var shown = changed.concat(same).sort(function (a, b) { return a - b; });
-    return { formIndex: formIndex, shown: shown.map(function (i) { return { field: i, changed: changed.indexOf(i) >= 0 }; }) };
+    return Object.freeze({ formIndex: formIndex, shown: Object.freeze(shown.map(function (i) { return Object.freeze({ field: i, changed: changed.indexOf(i) >= 0 }); })) });
   }
 
   /* ---------------- one play ---------------- */
@@ -256,6 +361,8 @@
     fill: fill, plain: plain, renderMemo: renderMemo, wordsFor: wordsFor, dealOrder: dealOrder, dealPage: dealPage, endingPage: endingPage,
     encodeShare: encodeShare, decodeShare: decodeShare, shareCode: shareCode,
     countGroupings: countGroupings, tilesFor: tilesFor, dealMisfiled: dealMisfiled, drawerById: drawerById,
+    keyWords: keyWords, keyWordClash: keyWordClash, legalDrawerSet: legalDrawerSet, cleanTile: cleanTile, fairDraw: fairDraw,
+    everyOccasionHasCleanTile: everyOccasionHasCleanTile, hintOccasion: hintOccasion, hintTile: hintTile, showOne: showOne,
     dealFieldCopy: dealFieldCopy, makeBatch: makeBatch, repeats: repeats, summary: summary, freshBatch: freshBatch
   };
   root.BureauEngine = api;
