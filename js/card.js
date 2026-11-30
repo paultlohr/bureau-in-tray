@@ -107,15 +107,28 @@
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot * Math.PI / 180); ctx.globalAlpha = 0.93; ctx.drawImage(c, -c.width / 2, -c.height / 2); ctx.restore();
   }
 
-  /* d = { memo (renderMemo result), book, seed } ; returns {canvas, overflow} */
+  /* d = { memo (renderMemo result), book, seed, reasonLabel, blindLine, issuedAt }
+     returns {canvas, overflow}. Layout (artist review 6): the stated reason
+     as the headline with the item's pictogram large at top right, the
+     ruling lines, the line saying the red words were chosen blind, the
+     stamp struck over the seal, and a navy footer band with the address
+     large enough to read in a feed. No teal anywhere (teal is DD-1's). */
+  function paper(ctx, rand, x0, y0, w, h) {
+    ctx.fillStyle = CREAM; ctx.fillRect(x0, y0, w, h);
+    for (var i = 0; i < 9000; i++) { ctx.fillStyle = rand() < 0.5 ? "rgba(120,96,60,0.07)" : "rgba(255,255,255,0.13)"; ctx.fillRect(x0 + rand() * w, y0 + rand() * h, 1 + rand() * 2, 1 + rand() * 2); }
+  }
+  function wrapPlain(ctx, text, maxW) {
+    var ws = text.split(" "), lines = [], cur = "";
+    ws.forEach(function (w) { var t = cur ? cur + " " + w : w; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines;
+  }
   function draw(canvas, d) {
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d"), rand = rng(d.seed || 7), m = d.memo, overflow = false;
     ctx.textBaseline = "alphabetic";
 
     ctx.fillStyle = NAVY; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = CREAM; ctx.fillRect(18, 18, W - 36, H - 36);
-    for (var i = 0; i < 9000; i++) { ctx.fillStyle = rand() < 0.5 ? "rgba(120,96,60,0.07)" : "rgba(255,255,255,0.13)"; ctx.fillRect(18 + rand() * (W - 36), 18 + rand() * (H - 36), 1 + rand() * 2, 1 + rand() * 2); }
+    paper(ctx, rand, 18, 18, W - 36, H - 36);
 
     // band
     ctx.fillStyle = NAVY; ctx.fillRect(18, 18, W - 36, 84);
@@ -129,45 +142,56 @@
     spaced(ctx, m.re.toUpperCase(), L, 176, 5, "left");
     ctx.fillStyle = NAVY; ctx.fillRect(L, 202, RT - L, 4);
 
-    // label + headline (the stated reason)
+    // pictogram of the chosen item, large, top right
+    var PS = 236, px = RT - PS, py = 232;
+    window.BureauArt.drawPicto(ctx, m.icon, px, py, PS);
+
+    // label + headline (the stated reason, no quote marks)
     ctx.fillStyle = NAVY; ctx.font = "800 27px " + SANS;
     spaced(ctx, d.reasonLabel.toUpperCase(), L, 262, 4, "left");
-    var head = [{ t: '"' }, { t: m.reason, slot: "REASON" }, { t: '."' }];
-    var hs = 124, hl;
-    for (; hs >= 64; hs -= 4) { ctx.font = "700 " + hs + "px " + SERIF; hl = measureRich(ctx, head, RT - L - 10); if (hl <= 2 || (hl <= 3 && hs <= 96)) break; }
-    if (hl > 3) overflow = true;
-    var lhH = Math.round(hs * 1.17), hy = 262 + 28 + hs;
+    var head = [{ t: m.reason, slot: "REASON" }];
+    var HW = RT - L - PS - 34, hs = 120, hl;
+    for (; hs >= 60; hs -= 4) { ctx.font = "700 " + hs + "px " + SERIF; hl = measureRich(ctx, head, HW - hs * 0.26); if (hl <= 2 && hs <= 120 || (hl <= 3 && hs <= 92) || (hl <= 4 && hs <= 72)) break; }
+    if (hl > 4) overflow = true;
+    var lhH = Math.round(hs * 1.17), hy = 262 + 30 + Math.round(hs * 0.9), pad = hs * 0.13;
     ctx.font = "700 " + hs + "px " + SERIF;
-    drawRich(ctx, head, L + 4, hy, RT - L - 10, hs, lhH, { fg: NAVY, hlBg: RED, hlFg: CREAM });
-    var yAfter = hy + (hl - 1) * lhH + Math.round(hs * 0.45);
+    drawRich(ctx, head, L + pad, hy, HW - hs * 0.26, hs, lhH, { fg: NAVY, hlBg: RED, hlFg: CREAM });
+    var yAfter = Math.max(hy + (hl - 1) * lhH + Math.round(hs * 0.45), py + PS + 10);
 
     // ruling lines (2 or 3 short sentences)
     ctx.fillStyle = NAVY; ctx.fillRect(L, yAfter, 120, 6);
-    var top = yAfter + 36, bottomLimit = 1000, cs = 60, lhC, total;
-    for (; cs >= 38; cs -= 2) {
-      ctx.font = "400 " + cs + "px " + SERIF; lhC = Math.round(cs * 1.24);
-      total = 0; m.card.forEach(function (l) { total += measureRich(ctx, l, RT - L) * lhC + Math.round(cs * 0.36); });
-      if (top + cs + total - Math.round(cs * 0.36) <= bottomLimit) break;
+    var top = yAfter + 34, bottomLimit = 955, cs = 60, lhC, total;
+    for (; cs >= 36; cs -= 2) {
+      ctx.font = "400 " + cs + "px " + SERIF; lhC = Math.round(cs * 1.22);
+      total = 0; m.card.forEach(function (l) { total += measureRich(ctx, l, RT - L) * lhC + Math.round(cs * 0.34); });
+      if (top + cs + total - Math.round(cs * 0.34) <= bottomLimit) break;
     }
-    if (top + cs + total - Math.round(cs * 0.36) > bottomLimit) overflow = true;
+    if (top + cs + total - Math.round(cs * 0.34) > bottomLimit) overflow = true;
     var cy = top + cs;
     ctx.font = "400 " + cs + "px " + SERIF;
-    m.card.forEach(function (l) { var n = drawRich(ctx, l, L, cy, RT - L, cs, lhC, { fg: INK, hlBg: RED, hlFg: CREAM }); cy += n * lhC + Math.round(cs * 0.36); });
+    m.card.forEach(function (l) { var n = drawRich(ctx, l, L, cy, RT - L, cs, lhC, { fg: INK, hlBg: RED, hlFg: CREAM }); cy += n * lhC + Math.round(cs * 0.34); });
 
-    // stamp, pictogram, seal
-    stamp(ctx, m.stamp, 330, 1120, 560, -6 - rand() * 4, rand);
-    window.BureauArt.drawPicto(ctx, m.icon, 668, 1036, 160);
-    seal(ctx, 948, 1118, 96);
+    // the blind line (left), the stamp struck over the seal (right)
+    ctx.fillStyle = NAVY; ctx.font = "italic 400 36px " + SERIF;
+    var bl = wrapPlain(ctx, d.blindLine || "", 356);
+    if (bl.length > 3) overflow = true;
+    var by0 = 1080 - (bl.length - 1) * 22;
+    bl.forEach(function (t, i) { ctx.fillText(t, L, by0 + i * 44); });
+    ctx.fillStyle = RED; ctx.fillRect(L, by0 - 58, 60, 6);
+    seal(ctx, 962, 1058, 82);
+    stamp(ctx, m.stamp, 674, 1064, 440, -7 - rand() * 3, rand);
 
-    // footer
-    ctx.fillStyle = NAVY; ctx.fillRect(L, 1236, RT - L, 3);
-    var foot = d.book.cardFooter + " · " + d.book.webAddress;
-    ctx.fillStyle = NAVY; fitSpaced(ctx, foot, 700, 28, 18, 0.5, RT - L);
-    spaced(ctx, foot, L, 1281, 0.5, "left");
-    ctx.fillStyle = RED; fitSpaced(ctx, d.book.satire.toUpperCase(), 700, 21, 14, 2.4, RT - L);
-    spaced(ctx, d.book.satire.toUpperCase(), L, 1318, 2.4, "left");
+    // footer band: the address, large
+    ctx.fillStyle = NAVY; ctx.fillRect(0, 1186, W, H - 1186);
+    ctx.fillStyle = "rgba(244,236,217,0.85)"; ctx.font = "italic 400 31px " + SERIF;
+    ctx.fillText(d.issuedAt || "", L, 1232);
+    ctx.fillStyle = CREAM; fitSpaced(ctx, d.book.webAddress, 800, 54, 30, 0.5, RT - L);
+    spaced(ctx, d.book.webAddress, L, 1290, 0.5, "left");
+    var foot = d.book.cardFooter + ". " + d.book.satire;
+    ctx.fillStyle = "rgba(244,236,217,0.78)"; fitSpaced(ctx, foot, 600, 21, 14, 0.2, RT - L);
+    spaced(ctx, foot, L, 1328, 0.2, "left");
     return { canvas: canvas, overflow: overflow };
   }
 
-  window.BureauCard = { draw: draw, W: W, H: H };
+  window.BureauCard = { draw: draw, W: W, H: H, parts: { spaced: spaced, fitSpaced: fitSpaced, drawRich: drawRich, measureRich: measureRich, seal: seal, stamp: stamp, paper: paper, wrapPlain: wrapPlain, rng: rng } };
 })();

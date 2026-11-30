@@ -5,19 +5,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The In Tray · Bureau of Human Maintenance</title>
-<meta name="description" content="Three small puzzles from the Bureau of Human Maintenance. Satire. Not affiliated with any government agency.">
+<meta name="description" content="Three forms await processing. The Bureau requires seven (7) items. It will not say why. Satire. Not affiliated with any government agency.">
 <meta name="theme-color" content="#1f2b45">
+<!-- Link preview (what Facebook, Messages and others show when the address is pasted).
+     Absolute addresses, because the preview reader does not run the page. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bureau of Human Maintenance">
+<meta property="og:title" content="The In Tray · Bureau of Human Maintenance">
+<meta property="og:description" content="Three forms await processing. The Bureau requires seven (7) items. It will not say why. Picked blind, stamped, filed.">
+<meta property="og:url" content="https://paultlohr.github.io/bureau-in-tray/">
+<meta property="og:image" content="https://paultlohr.github.io/bureau-in-tray/assets/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The In Tray, from the Bureau of Human Maintenance. Three forms await processing.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The In Tray · Bureau of Human Maintenance">
+<meta name="twitter:description" content="Three forms await processing. The Bureau requires seven (7) items. It will not say why.">
+<meta name="twitter:image" content="https://paultlohr.github.io/bureau-in-tray/assets/og-default.png">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
-  <header class="band"><span id="bandL">Bureau of Human Maintenance</span><span class="r" id="bandR"></span></header>
-  <div class="redrule"></div>
-  <main id="screen" tabindex="-1"></main>
-  <nav class="bar" id="bar" aria-label="Desk tools"></nav>
+  <div class="top" id="top"><header class="band"><span id="bandL">Bureau of Human Maintenance</span><span class="r" id="bandR"></span></header><div class="redrule"></div></div>
+  <main id="screen" class="screen" tabindex="-1"></main>
+  <nav class="bar" id="bar" aria-label="Desk tools" hidden></nav>
 </div>
-<div id="toast" class="toast" role="status" hidden></div>
 <div id="live" class="sr" aria-live="polite"></div>
 <noscript><p style="color:#f4ecd9;padding:16px">The Bureau requires JavaScript to process forms.</p></noscript>
 

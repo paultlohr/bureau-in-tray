@@ -28,7 +28,9 @@ window.BUREAU_CONTENT = {
     id: "book1",
     title: "Field Operations for Sub-Adult Units",
     author: "Paul Lohr",
-    webAddress: "[WEB ADDRESS]",          // PLACEHOLDER: replace with the real address
+    webAddress: "paultlohr.github.io/bureau-in-tray",            // as printed (card, In Tray, pictures)
+    siteUrl: "https://paultlohr.github.io/bureau-in-tray/",      // the game's public address (links, previews)
+    storeUrl: "https://www.amazon.com/dp/B0HQFKRFWG",            // the book's store page (plain link, opened by a tap)
     cover: "assets/cover-book1.jpg",
     promo: "These forms accompany the field manual Field Operations for Sub-Adult Units, by Paul Lohr.",
     cardFooter: "From Field Operations for Sub-Adult Units, by Paul Lohr",
@@ -39,8 +41,10 @@ window.BUREAU_CONTENT = {
   tray: {
     kicker: "Sub-Adult Units",
     title: "The In Tray",
+    subtitle: "Paperwork about raising small children. The Bureau calls them Units.",
     welcome: "Three items await processing. Start at the top. The Bureau will not check.",
     suggest: "Suggested order: top to bottom. Any order is accepted.",
+    startTop: "Start at the top",
     soundOn: "Sound: On",
     soundOff: "Sound: Off",
     open: "Open",
@@ -53,7 +57,13 @@ window.BUREAU_CONTENT = {
     allFiledLine: "All three items are filed. A memo has arrived.",
     readClosing: "Read the memo",
     newBatch: "Process another batch",
-    batchLabel: "Batch no."
+    batchLabel: "Batch no.",
+    /* the still pictures (tools/make_pictures.js) */
+    previewLine1: "Three forms await processing.",
+    previewLine2: "The Bureau requires seven (7) items.",
+    previewLine3: "It will not say why.",
+    promoScan: "Point a phone camera at the square, or type the address below.",
+    promoFree: "Free. No sign-up. No typing."
   },
 
   /* ------------------------------------------------------ shared buttons */
@@ -65,7 +75,8 @@ window.BUREAU_CONTENT = {
     nothingToUndo: "Nothing to undo. The Bureau keeps a clean desk.",
     next: "Next item",
     backToTray: "Back to the In Tray",
-    dd1Name: "DD-1, the office cat"
+    dd1Name: "DD-1, the office cat",
+    fieldManual: "See the field manual"
   },
 
   /* ---------------------------------------------------- DD-1 reactions */
@@ -75,7 +86,7 @@ window.BUREAU_CONTENT = {
     "DD-1 has turned to face the wall.",
     "DD-1 pushes a paper clip one inch toward the edge of the desk.",
     "DD-1 grooms one ear. It is unrelated.",
-    "DD-1's eyes dim to half. The Bureau has been assessed.",
+    "DD-1's eyes dim to half. It is listening to the printer.",
     "DD-1 looks at you, then at the stamp, then at you.",
     "DD-1 has decided this is its chair.",
     "DD-1 does not have a comment. DD-1 never has a comment.",
@@ -91,16 +102,26 @@ window.BUREAU_CONTENT = {
      =================================================================== */
   fieldcopy: {
     title: "Inspection of Field Copy",
-    instruction: "Flip between the copies. Tap each line on Copy 2 that changed.",
-    copy1: "Copy 1 · Original",
-    copy2: "Copy 2 · Field",
-    counter: "Discrepancies found: {N} of {T}",
+    instruction: "Tap each line on Copy 2 that changed. Copy 1 shows what it said before.",
+    flipLabel: "Which copy is showing",
+    copy1Tab: "Copy 1",
+    copy1Sub: "Original",
+    copy2Tab: "Copy 2",
+    copy1Head: "Copy 1 · Original",
+    copy1Note: "For reference. Nothing to mark here.",
+    copy2Head: "Copy 2 · Field",
+    copy2Note: "Tap each line that changed.",
+    nowCopy1: "Now showing Copy 1, the original. Tap Copy 2 to go back and mark lines.",
+    nowCopy2: "Now showing Copy 2, the field copy. Tap each line that changed.",
+    counter: "{N} of {T} found",
+    foundSr: "Marked as changed.",
+    solvedMsg: "Inspection complete. The form has been stamped.",
     copy1Said: "Copy 1 said:",
-    onCopy1: "This is Copy 1. It is very tidy. Flip to Copy 2 to mark a line.",
+    onCopy1: "This is Copy 1. It is very tidy. Tap Copy 2 to mark a line.",
     stamp: "INSPECTED",
     hint: "The Bureau suggests looking at the {LABEL} line. Closely.",
     matchLines: [
-      "This line matches. The Bureau checked it twice.",
+      "This line matches. The Bureau is relieved, briefly.",
       "This line matches Copy 1. The Bureau is as surprised as anyone.",
       "No change here. This line was filled in carefully, by someone.",
       "This line matches. It may be the only one.",
@@ -128,11 +149,11 @@ window.BUREAU_CONTENT = {
         id: "bedtime",
         no: "FORM 19-N",
         title: "Bedtime checklist",
-        ending: "Five discrepancies found. Copy 1 was accurate until 7:29 PM. It has been filed under 'Hopes'.",
+        ending: "Five discrepancies found. Copy 1 was accurate until 7:29 PM. It has been kept for reference.",
         fields: [
           { label: "Lights out", orig: "7:30 PM", field: "7:30, 8:10 and 8:45 PM", joke: "Lights out occurred three times. Each one was final." },
           { label: "Teeth", orig: "Brushed", field: "The front ones", joke: "The back teeth have been informed." },
-          { label: "Pajamas", orig: "On", field: "On, inside out", joke: "The Unit reports that inside is the new outside." },
+          { label: "Pajamas", orig: "On", field: "On, inside out", joke: "The Unit reports that the inside was worn out." },
           { label: "Stories read", orig: "1", field: "1, four times", joke: "One story was read. It was read four times. The count stands." },
           { label: "Water", orig: "1 glass", field: "1 glass, 2 refills", joke: "The glass is full again. Nobody saw it happen." },
           { label: "Stuffed animals", orig: "1", field: "14, in a set order", joke: "The order was checked. It was wrong. It has been corrected." },
@@ -149,11 +170,11 @@ window.BUREAU_CONTENT = {
         fields: [
           { label: "Sandwich", orig: "Whole", field: "One bite, from the middle", joke: "The bite was taken from the center. The Bureau does not know how." },
           { label: "Crusts", orig: "Removed", field: "Returned, separately", joke: "The crusts have come home. They have been everywhere." },
-          { label: "Apple slices", orig: "6", field: "6, slightly browner", joke: "All six slices were looked at. That was the plan for them." },
+          { label: "Apple slices", orig: "6", field: "6, slightly browner", joke: "They have seen the cafeteria." },
           { label: "Juice box", orig: "Full", field: "Full, straw missing", joke: "The straw has been reported. It is somewhere in the building." },
-          { label: "Cookie", orig: "1", field: "0, and some crumbs", joke: "The cookie is accounted for." },
+          { label: "Cookie", orig: "1", field: "0, and some crumbs", joke: "The crumbs are being held as evidence." },
           { label: "Napkin note", orig: "Have a good day", field: "Read aloud to the table", joke: "The note was shared with the table. The table also had a good day." },
-          { label: "Carrot sticks", orig: "5", field: "5, and 1 from a friend", joke: "A trade has occurred. The Bureau was not consulted." },
+          { label: "Carrot sticks", orig: "5", field: "5, and 1 from a friend", joke: "A trade has occurred. The terms are sealed." },
           { label: "Lunchbox", orig: "Empty", field: "Contains a rock", joke: "The rock was not packed. The rock is now in the system." },
           { label: "Ice pack", orig: "Cold", field: "Warm, and somehow sticky", joke: "The ice pack did its best." }
         ]
@@ -171,6 +192,10 @@ window.BUREAU_CONTENT = {
   misfiled: {
     title: "Misfiled Items",
     instruction: "Tap four that go together. Then File.",
+    fourAlready: "Four are already chosen. Tap one again to put it back.",
+    filedTitle: "Filed",
+    drawersLabel: "Drawers filed (tap one to open it)",
+    solvedMsg: "All four drawers are filed.",
     solvedLabel: "Drawer audit, complete",
     fileButton: "File",
     drawersFiled: "Drawers filed",
@@ -194,21 +219,21 @@ window.BUREAU_CONTENT = {
     ],
     drawers: [
       { id: "pocket", label: "Found in a pocket, after the wash", line: "The load has been inspected. It was mostly pocket.",
-        items: [ { t: "Rock", alt: ["park"] }, { t: "Crayon" }, { t: "Sticker" }, { t: "Tissue" }, { t: "Acorn", alt: ["park"] }, { t: "Bottle cap" } ] },
+        items: [ { t: "A rock", alt: ["park"] }, { t: "Crayon" }, { t: "Two stickers" }, { t: "Tissue, in pieces" }, { t: "An acorn", alt: ["park"] }, { t: "Bottle cap" } ] },
       { id: "lights", label: "Requested after lights out", line: "Each request is reasonable. There will be a fifth.",
-        items: [ { t: "Water", alt: ["car"] }, { t: "One more hug" }, { t: "A question about sharks", alt: ["car"] }, { t: "The bathroom", alt: ["car"] }, { t: "The hall light" }, { t: "The other pillow" } ] },
+        items: [ { t: "I need water", alt: ["car"] }, { t: "One more hug" }, { t: "Shark questions", alt: ["car"] }, { t: "Bathroom", alt: ["car"] }, { t: "The hall light" }, { t: "The other pillow" } ] },
       { id: "threat", label: "Classified by the Unit as a threat", line: "Each threat has been reviewed. The Bureau has moved its chair back.",
-        items: [ { t: "Bath drain" }, { t: "Haircut" }, { t: "Sock seam" }, { t: "Shirt tag" }, { t: "Vacuum cleaner" }, { t: "Car wash" } ] },
+        items: [ { t: "The bath drain" }, { t: "Haircut" }, { t: "A sock seam", alt: ["outfit"] }, { t: "Shirt tag" }, { t: "The vacuum" }, { t: "The blender" } ] },
       { id: "dinner", label: "Accepted by the Unit as dinner", line: "Dinner has been served. Most of it was beige.",
-        items: [ { t: "Plain noodles" }, { t: "One grape", alt: ["pocket"] }, { t: "Half a cracker", alt: ["pocket", "hand"] }, { t: "Toast, in triangles" }, { t: "Three peas" }, { t: "Plain rice" } ] },
+        items: [ { t: "Plain noodles" }, { t: "A grape, in quarters", alt: ["pocket"] }, { t: "Half a cracker", alt: ["pocket", "hand"] }, { t: "Toast, in triangles" }, { t: "Three peas" }, { t: "The bread part" } ] },
       { id: "car", label: "Said in the car, at minute one", line: "All four were said before the end of the driveway.",
-        items: [ { t: "Are we there yet" }, { t: "I need the bathroom", alt: ["lights"] }, { t: "I am hungry", alt: ["lights"] }, { t: "Is this the way" }, { t: "What is that cow doing" }, { t: "Can we go home" } ] },
+        items: [ { t: "Are we there yet" }, { t: "I need the bathroom", alt: ["lights"] }, { t: "Hungry", alt: ["lights"] }, { t: "Is this the way" }, { t: "What is that cow doing" }, { t: "Can we go home" } ] },
       { id: "outfit", label: "Worn to breakfast, on purpose", line: "The outfit was approved by the Unit. The Bureau was not consulted.",
         items: [ { t: "Rain boots" }, { t: "A cape" }, { t: "Swim goggles" }, { t: "A paper crown" }, { t: "One sock", alt: ["pocket", "hand"] }, { t: "Shirt, inside out" } ] },
       { id: "hand", label: "Handed to the Operator, to hold", line: "The Operator is holding all of it. Nobody asked the Operator.",
-        items: [ { t: "A wet leaf", alt: ["park"] }, { t: "A banana peel" }, { t: "Half a sandwich", alt: ["dinner"] }, { t: "A used straw" }, { t: "One shoe", alt: ["outfit"] }, { t: "A tiny rock", alt: ["pocket", "park"] } ] },
+        items: [ { t: "A wet leaf", alt: ["park"] }, { t: "Banana peel" }, { t: "Half a sandwich", alt: ["dinner"] }, { t: "A used straw" }, { t: "One shoe", alt: ["outfit"] }, { t: "Tiny rock", alt: ["pocket", "park"] } ] },
       { id: "park", label: "Carried home from the park", line: "The park has been notified. The park does not want any of it back.",
-        items: [ { t: "A stick", alt: ["hand"] }, { t: "A pine cone" }, { t: "A feather", alt: ["hand", "pocket"] }, { t: "Sand, in a shoe", alt: ["outfit"] }, { t: "A dandelion", alt: ["hand"] }, { t: "A bigger stick" } ] }
+        items: [ { t: "Stick", alt: ["hand"] }, { t: "A pine cone" }, { t: "Feather", alt: ["hand", "pocket"] }, { t: "Sand, in a shoe", alt: ["outfit"] }, { t: "A dandelion", alt: ["hand"] }, { t: "A bigger stick" } ] }
     ]
   },
 
@@ -223,20 +248,47 @@ window.BUREAU_CONTENT = {
     introTitle: "The Bureau requires seven (7) items.",
     introLines: [
       "It will not say why.",
-      "Pick each item from the list. You will not see the memo until it is finished. Every item is accepted."
+      "Pick each item from the list. You will not see the memo until it is finished. Every item is accepted.",
+      "Better with two. One reads the requests aloud. The other picks."
     ],
     begin: "Begin",
     itemOf: "Item {N} of {T}",
     showOthers: "Show me others",
     back: "Back",
-    hint: "The Bureau suggests {CHOICE}. The Bureau would not say why.",
-    revealKicker: "Memo restored",
+    revealKicker: "Memo, as drafted",
+    rulingLabel: "Ruling",
     tapToContinue: "Show the rest",
     seeCard: "See the card",
-    redraft: "Redraft",
+    redraft: "Redraft this memo, now that you have seen it",
     saveCard: "Save the card",
-    share: "Share",
+    share: "Share...",
+    postFacebook: "Post to Facebook",
+    more: "More",
     copyLink: "Copy link",
+    cardHeading: "The card",
+    cardBlind: "Words in red were chosen without seeing the memo.",
+    cardIssued: "Blank memos issued at",
+    bookLine: "This memo comes from Field Operations for Sub-Adult Units.",
+    hollisFrom: "FROM: Agent Hollis",
+    hollisAfter: [
+      "The Bureau has entered \"{REASON}\" into the permanent record. It has been underlined twice.",
+      "The Bureau has kept a copy. It has filed {ITEM} under Evidence.",
+      "Noted: \"{REASON}.\" The Bureau has heard this one before, at this desk."
+    ],
+    hollisInvite: "Another memo is on file. Nobody has seen it either.",
+    draftAnother: "Draft another memo",
+    landingTop: "The words in red were picked without seeing the memo. The Bureau did the rest.",
+    landingNote: "The Field Office chose the words in red without seeing the memo. A blank one has been issued to you. Seven (7) items. No typing.",
+    hollisPaperAlt: "Agent Hollis, handing over a memo",
+    previewBlind: "Seven words, picked without seeing the memo.",
+    /* the small pages that give a posted link its own preview (tools/build_share_pages.js) */
+    sharePage: {
+      title: "\"{REASON}\" · {RE}",
+      description: "Ruling: {STAMP}. A Field Office picked seven words without seeing the memo. The Bureau did the rest. Blank memos are issued free.",
+      imageAlt: "A Bureau memo card. The Unit's stated reason: {REASON}. Stamped {STAMP}.",
+      opening: "The memo is being retrieved.",
+      openLink: "Open it"
+    },
     linkCopied: "Link copied. It opens on this exact memo.",
     linkManual: "Press and hold the link to copy it.",
     pressHold: "Press and hold the picture to save it.",
@@ -249,12 +301,12 @@ window.BUREAU_CONTENT = {
 
     /* The seven requests, in order. "key" matches a pool below. */
     requests: [
-      { key: "ITEM",   label: "Something a child must bring", note: "The Bureau will not say where." },
-      { key: "NUMBER", label: "A number", note: "Large numbers are accepted. They are expected." },
+      { key: "ITEM",   label: "What a child must bring", note: "The Bureau will not say where." },
+      { key: "NUMBER", label: "A number", note: "Large numbers are expected." },
       { key: "PLACE",  label: "A place to hide", note: "Indoors. The Bureau has checked." },
-      { key: "FOOD",   label: "A small food", note: "Already partly eaten is acceptable." },
-      { key: "ANIMAL", label: "An animal", note: "Any animal. The Bureau has no preference." },
-      { key: "REASON", label: "A reason a child would give", note: "The Bureau will accept it. That is the problem." },
+      { key: "FOOD",   label: "A small food", note: "Partly eaten is acceptable." },
+      { key: "ANIMAL", label: "An animal", note: "The Bureau has no preference." },
+      { key: "REASON", label: "A reason a child gives", note: "It will be accepted. That is the problem." },
       { key: "ENDING", label: "How this ends", note: "The Bureau has not decided. You will." }
     ],
 
@@ -306,8 +358,8 @@ window.BUREAU_CONTENT = {
       ],
       /* always more than one; the word, then the figure in brackets */
       NUMBER: [
-        { t: "two (2)", n: 2 }, { t: "three (3)", n: 3 }, { t: "four (4)", n: 4 }, { t: "five (5)", n: 5 },
-        { t: "six (6)", n: 6 }, { t: "seven (7)", n: 7 }, { t: "eight (8)", n: 8 }, { t: "nine (9)", n: 9 },
+        { t: "forty-one (41)", n: 41 }, { t: "one thousand one (1,001)", n: 1001 }, { t: "eighty-seven (87)", n: 87 }, { t: "one hundred forty-one (141)", n: 141 },
+        { t: "two hundred thirty-one (231)", n: 231 }, { t: "forty-three (43)", n: 43 }, { t: "three hundred twelve (312)", n: 312 }, { t: "four hundred seventeen (417)", n: 417 },
         { t: "eleven (11)", n: 11 }, { t: "twelve (12)", n: 12 }, { t: "thirteen (13)", n: 13 }, { t: "fourteen (14)", n: 14 },
         { t: "fifteen (15)", n: 15 }, { t: "seventeen (17)", n: 17 }, { t: "twenty-two (22)", n: 22 }, { t: "twenty-six (26)", n: 26 },
         { t: "thirty (30)", n: 30 }, { t: "thirty-one (31)", n: 31 }, { t: "forty (40)", n: 40 }, { t: "forty-four (44)", n: 44 },
@@ -316,7 +368,7 @@ window.BUREAU_CONTENT = {
         { t: "two hundred (200)", n: 200 }, { t: "three hundred (300)", n: 300 }, { t: "four hundred (400)", n: 400 },
         { t: "five hundred (500)", n: 500 }, { t: "six hundred twelve (612)", n: 612 }, { t: "eight hundred (800)", n: 800 },
         { t: "one thousand (1,000)", n: 1000 },
-        { t: "ten (10)", n: 10 }, { t: "sixteen (16)", n: 16 }, { t: "eighteen (18)", n: 18 }, { t: "twenty (20)", n: 20 },
+        { t: "nine hundred ninety-nine (999)", n: 999 }, { t: "sixteen (16)", n: 16 }, { t: "eighteen (18)", n: 18 }, { t: "seventy-seven (77)", n: 77 },
         { t: "thirty-three (33)", n: 33 }, { t: "seventy (70)", n: 70 }
       ],
       /* a place inside the home, starting with a small word like "under" */
@@ -330,22 +382,22 @@ window.BUREAU_CONTENT = {
         { t: "in the big armchair" }, { t: "at the foot of the bed" }, { t: "in the middle of the hallway" },
         { t: "in the tent in the living room" }, { t: "inside a sleeping bag" }, { t: "on the kitchen floor" },
         { t: "under the desk" }, { t: "in the pantry" }, { t: "behind the couch" },
-        { t: "on the rug in the hall" }, { t: "in the coat closet, door open" }, { t: "under the dining table" },
-        { t: "on the big cushion" }, { t: "behind the bedroom door" }, { t: "on the landing" },
+        { t: "on the rug in the hall" }, { t: "behind the tall plant" }, { t: "under the dining table" },
+        { t: "on the big cushion" }, { t: "behind the bedroom door" }, { t: "in the bedroom doorway" },
         { t: "in the toy corner" }, { t: "on the beanbag" }, { t: "under the bed" },
-        { t: "next to the dog" }, { t: "in a fort made of chairs" }, { t: "under the piano" },
+        { t: "next to the dog" }, { t: "in a fort made of chairs" }, { t: "under the coffee table" },
         { t: "in the laundry room" }
       ],
       /* a small amount of food, with its own small word in front */
       FOOD: [
-        { t: "one grape" }, { t: "half a cracker" }, { t: "the crusts" }, { t: "three peas" },
-        { t: "a single noodle" }, { t: "one blueberry" }, { t: "a slightly bitten apple" }, { t: "half a banana" },
-        { t: "a cheese cube" }, { t: "the last cracker" }, { t: "one carrot stick" }, { t: "a raisin" },
+        { t: "a quartered grape" }, { t: "half a cracker" }, { t: "the crusts" }, { t: "three peas" },
+        { t: "a single noodle" }, { t: "a squashed blueberry" }, { t: "a slightly bitten apple" }, { t: "half a banana" },
+        { t: "a peeled cheese stick" }, { t: "the last cracker" }, { t: "a cooked carrot" }, { t: "a spoonful of mashed potato" },
         { t: "a spoonful of yogurt" }, { t: "a cracker shaped like a fish" }, { t: "a broken cookie" }, { t: "the end of the bread" },
         { t: "one licked pretzel" }, { t: "a piece of dry cereal" }, { t: "a frozen pea" }, { t: "an orange slice" },
         { t: "a chicken nugget" }, { t: "a pickle" }, { t: "half a waffle" }, { t: "a cold pancake" },
         { t: "a tangerine segment" }, { t: "a strawberry top" }, { t: "three crumbs" }, { t: "a bite of toast" },
-        { t: "a cucumber slice" }, { t: "a melon cube" }, { t: "one olive" }, { t: "a fry from the car" },
+        { t: "a cucumber slice" }, { t: "a melon cube" }, { t: "a noodle with sauce on it" }, { t: "a fry from the car" },
         { t: "an empty wrapper" }, { t: "a bit of muffin" }, { t: "a spoonful of applesauce" }, { t: "half a meatball" },
         { t: "a green bean" }, { t: "the cheese from a sandwich" }, { t: "a partly eaten snack" }, { t: "a spoonful of rice" }
       ],
@@ -366,11 +418,11 @@ window.BUREAU_CONTENT = {
         { t: "I have to say bye to the couch" }, { t: "It is not a shoe day" }, { t: "The floor is lava" }, { t: "I am still chewing" },
         { t: "My hair is not ready" }, { t: "I have to tell you one thing" }, { t: "I am being a statue" }, { t: "The bear is not ready" },
         { t: "My arms are tired from yesterday" }, { t: "I need to finish this drawing" }, { t: "I can hear my sleeves" }, { t: "My eyes are too awake" },
-        { t: "I already did that in my head" }, { t: "The other one was better" }, { t: "I am the line leader" }, { t: "I need one more minute" },
+        { t: "I already did that in my head" }, { t: "I did not know it was today" }, { t: "I just got comfortable" }, { t: "I need one more minute" },
         { t: "My shirt is looking at me" }, { t: "I am too small for this" }, { t: "I am too big for this" }, { t: "The dinosaur said no" },
         { t: "It is still today" }, { t: "I am in charge of the rock" }, { t: "I forgot what I was doing" }, { t: "My feet are on a break" },
         { t: "I have to count to one hundred first" }, { t: "I am listening with my eyes closed" }, { t: "I live here now" }, { t: "I am practicing being asleep" },
-        { t: "It is my turn to decide" }, { t: "The cat needs me" }, { t: "I am still deciding" }, { t: "I have a question first" },
+        { t: "Someone looked at me" }, { t: "The cat needs me" }, { t: "I am almost done being upset" }, { t: "I have a question first" },
         { t: "I have not finished looking at it" }, { t: "My shoes are tired" }, { t: "I was born at night" }, { t: "Today is a backwards day" }
       ]
     },
@@ -381,10 +433,10 @@ window.BUREAU_CONTENT = {
     endingLabels: [
       ["By the book", "As requested", "In the Unit's favor"],
       ["With an appeal", "In a hearing", "Pending review"],
-      ["In agreement", "Contagiously", "With a second signature"],
-      ["Ahead of schedule", "Suddenly", "The other way round"],
+      ["In agreement", "By example", "With a second signature"],
+      ["Ahead of schedule", "Suddenly", "Backwards"],
       ["With a deal", "For a fee", "On generous terms"],
-      ["Quietly", "Gently", "With the light on"]
+      ["Quietly", "Gently", "At home"]
     ],
 
     /* ---------- THE THREE MEMOS ---------- */
@@ -398,7 +450,7 @@ window.BUREAU_CONTENT = {
           "No Unit may leave the house without {ITEM}.",
           "The Unit has been informed of this {NUMBER} times.",
           "The Unit is currently {PLACE}, reviewing the directive.",
-          "The Unit has advised that it is {ANIMAL} this morning. The shoes are under review.",
+          "The Unit has advised that it is {ANIMAL} this morning, and that {ANIMAL} does not wear shoes.",
           "The Unit has offered {FOOD} in exchange for five more minutes.",
           "The Unit's stated reason: \"{REASON}.\""
         ],
@@ -444,17 +496,17 @@ window.BUREAU_CONTENT = {
             text: "The reason has been denied. The Unit has filed an appeal, in a whisper. The appeal will be heard in the morning, over {FOOD}. The Unit has asked to stay up for it.",
             card: ["The reason has been denied.", "The appeal will be heard in the morning, over {FOOD}.", "The Unit has asked to stay up for it."] },
           { stamp: "ADOPTED",
-            text: "At 8:15 PM the Operator was found asleep {PLACE}. The Operator's stated reason: \"{REASON}.\" The reason has been accepted. The Unit has tucked the Operator in.",
+            text: "At 8:15 PM the Operator was found asleep {PLACE}. The Operator gave a reason in its sleep: \"{REASON}.\" The reason has been accepted. The Unit has tucked the Operator in.",
             card: ["At 8:15 PM the Operator was found asleep {PLACE}.", "The same reason was given.", "The Unit has tucked the Operator in."] },
           { stamp: "OVERTAKEN",
-            text: "At 7:31 PM the Unit fell asleep mid-sentence, holding {ITEM}. The Operator had {NUMBER} more things to say. They have been filed for tomorrow.",
-            card: ["At 7:31 PM the Unit fell asleep mid-sentence, holding {ITEM}.", "The rest has been filed for tomorrow."] },
+            text: "At 7:31 PM the Unit fell asleep mid-sentence, holding {ITEM}. The other {NUMBER} stories have been filed for tomorrow.",
+            card: ["At 7:31 PM the Unit fell asleep mid-sentence.", "It was holding {ITEM}.", "The other {NUMBER} stories are filed for tomorrow."] },
           { stamp: "SETTLED",
             text: "The Bureau has accepted {FOOD} as payment for one more story. The story is now in its fourth chapter. The Operator is doing the voices. Nobody is asleep.",
             card: ["Payment accepted: {FOOD}.", "One more story granted.", "It is now in its fourth chapter."] },
           { stamp: "LIGHTS OUT",
-            text: "The Unit is asleep {PLACE}, as {ANIMAL}. It will be carried to bed later, with {ITEM}. The Bureau has turned the lamp down.",
-            card: ["The Unit is asleep {PLACE}.", "It will be carried to bed later, with {ITEM}."] }
+            text: "The Unit is asleep {PLACE}, as {ANIMAL}. It will be carried to bed later, and so will {ITEM}. The Bureau has turned the lamp down.",
+            card: ["The Unit is asleep {PLACE}.", "It will be carried to bed later, and so will {ITEM}."] }
         ]
       },
       {
@@ -464,7 +516,7 @@ window.BUREAU_CONTENT = {
         lines: [
           "The destination is twenty (20) minutes away. The first question about it was asked in the driveway.",
           "No Unit may enter the vehicle without {ITEM}.",
-          "The Unit has asked whether the vehicle is there yet {NUMBER} times.",
+          "The question \"are we there yet\" has been filed {NUMBER} times.",
           "The Unit has asked to go back home and be {PLACE}.",
           "The Unit has announced that it is {ANIMAL} and requires the window.",
           "The Unit has offered {FOOD} in exchange for a different song.",
@@ -475,11 +527,11 @@ window.BUREAU_CONTENT = {
             text: "The reason has been reviewed and accepted. The song will be played again. It will be played {NUMBER} more times. The Operator knows all the words now.",
             card: ["The reason has been accepted.", "The song will be played {NUMBER} more times.", "The Operator knows all the words now."] },
           { stamp: "UNDER APPEAL",
-            text: "The reason has been denied. The Unit has filed an appeal from the back seat. The appeal will be heard at the next stop, over {FOOD}.",
+            text: "The reason has been denied. The Unit has filed an appeal from the back seat. The appeal will be heard at the next stop, over {FOOD}. The Unit has asked how far away the next stop is.",
             card: ["The reason has been denied.", "An appeal was filed from the back seat.", "It will be heard over {FOOD}."] },
           { stamp: "ADOPTED",
-            text: "At minute twelve (12) the Operator asked whether the vehicle was there yet. The Operator's stated reason: \"{REASON}.\" Both reasons have been accepted.",
-            card: ["At minute twelve (12) the Operator gave the same reason.", "Both reasons have been accepted."] },
+            text: "At minute twenty (20) the vehicle arrived. The Operator was asked to get out. The Operator's stated reason: \"{REASON}.\" Both reasons have been accepted. Nobody is getting out.",
+            card: ["The vehicle has arrived.", "The Operator gave the same reason.", "Nobody is getting out."] },
           { stamp: "ARRIVED",
             text: "At minute nineteen (19) the Unit fell asleep holding {ITEM}. The vehicle has arrived. The Operator has decided to sit very still for a while.",
             card: ["At minute nineteen (19) the Unit fell asleep holding {ITEM}.", "The Operator is sitting very still."] },
@@ -506,9 +558,10 @@ window.BUREAU_CONTENT = {
     stamp: "PROCESSED",
     sign: "Agent Hollis",
     signTitle: "Inspector, Field Office",
+    hollisAlt: "Agent Hollis, stamping the batch",
     memos: [
       [
-        "All three items have been processed. The drawers are closed. One of them will not close all the way. Copy 2 has been accepted as the true account. The directive is in effect.",
+        "All three items have been processed. The drawers are closed. One of them will not close all the way. Copy 2 has been accepted as the true account. The memo has been filed, as ruled.",
         "The Unit is asleep. The Bureau has left the hall light on and the door open a little. The Unit prefers the door open a little. So, it turns out, does the Bureau."
       ],
       [

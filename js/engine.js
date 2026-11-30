@@ -102,6 +102,9 @@
     parts.push(picks.ENDING);
     return "d=" + parts.join(".");
   }
+  // The name of the small static page that carries the link preview for a
+  // result: memo, ending kind and stated reason (3 x 6 x 40 = 720 pages).
+  function shareCode(memoIndex, picks) { return memoIndex + "-" + picks.ENDING + "-" + picks.REASON; }
   function decodeShare(hash, memoC) {
     try {
       var h = String(hash || "").replace(/^#/, "");
@@ -231,6 +234,8 @@
     if (b.fieldcopy.formIndex === last.formIndex || (prev && b.fieldcopy.formIndex === prev.formIndex)) return true;
     var shared = b.misfiled.drawers.filter(function (d) { return last.drawers.indexOf(d) >= 0; }).length;
     if (shared > 2) return true;
+    // never the very same four drawers as the play before last either
+    if (prev && b.misfiled.drawers.slice().sort().join() === prev.drawers.slice().sort().join()) return true;
     return false;
   }
   function summary(b) { return { memoIndex: b.memoIndex, formIndex: b.fieldcopy.formIndex, drawers: b.misfiled.drawers.slice() }; }
@@ -249,7 +254,7 @@
   var api = {
     hashStr: hashStr, rngFor: rngFor, shuffle: shuffle, range: range, clockSeed: clockSeed, SEED_SPACE: SEED_SPACE,
     fill: fill, plain: plain, renderMemo: renderMemo, wordsFor: wordsFor, dealOrder: dealOrder, dealPage: dealPage, endingPage: endingPage,
-    encodeShare: encodeShare, decodeShare: decodeShare,
+    encodeShare: encodeShare, decodeShare: decodeShare, shareCode: shareCode,
     countGroupings: countGroupings, tilesFor: tilesFor, dealMisfiled: dealMisfiled, drawerById: drawerById,
     dealFieldCopy: dealFieldCopy, makeBatch: makeBatch, repeats: repeats, summary: summary, freshBatch: freshBatch
   };

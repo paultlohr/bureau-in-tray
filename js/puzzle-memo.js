@@ -1,222 +1,311 @@
-/* Puzzle: The Memo (blind). Seven requests, eight big choices at a time,
-   no typing. Then the memo is revealed line by line with the picks dropping
-   in as red blocks, the ending arrives last with its stamp, and a postable
-   card is drawn. Also: the shared-link view. */
+/* Puzzle: The Memo (blind). Seven requests, eight paper slips at a time, no
+   typing. The request screen is built once and then changed in place, so
+   picking never moves the page. Then the memo is revealed line by line at a
+   reading pace (tap anywhere to go faster), the ruling gets a beat of its
+   own, the stamp lands in the middle of the screen, and the card follows
+   underneath on the same screen with one main action (Post to Facebook).
+   Also: the shared-link landing. Nothing here sends anything anywhere; the
+   Facebook and book links are plain links the player taps. */
 (function () {
   "use strict";
   var B = window.Bureau, C = B.C, MC = C.memo, E = B.E, esc = B.esc;
   var KEYS = MC.requests.map(function (r) { return r.key; });
 
   function st() {
-    if (!B.state.puzzle.memo) B.state.puzzle.memo = { step: 0, picks: {}, pages: {}, redraft: 0, hinted: null };
+    if (!B.state.puzzle.memo) B.state.puzzle.memo = { step: 0, picks: {}, pages: {}, redraft: 0 };
     return B.state.puzzle.memo;
   }
   function memoIndex() { return B.state.batch.memoIndex; }
+  function resetMemo() { B.state.puzzle.memo = null; }
 
   /* ---------------- intro ---------------- */
   function intro() {
     B.setBand(MC.title, "");
     var html = '<div class="introcard"><div class="eq">' + B.A.equip("memo") + "</div>" +
-      "<h1>" + esc(MC.introTitle) + '</h1><p class="big">' + esc(MC.introLines[0]) + '</p><p class="note">' + esc(MC.introLines[1]) + "</p></div>" +
-      '<div class="btnrow"><button type="button" class="btn red full" data-act="begin">' + esc(MC.begin) + "</button></div>";
+      "<h1>" + esc(MC.introTitle) + '</h1><p class="big">' + esc(MC.introLines[0]) + '</p><p class="note">' + esc(MC.introLines[1]) + '</p><p class="note two">' + esc(MC.introLines[2]) + "</p></div>";
     B.show(html, { name: "memo-intro" });
-    B.setBar([B.trayButton], "one");
-    B.on('[data-act="begin"]', function () { var s = st(); s.step = 0; s.picks = {}; request(); });
+    B.setBar([B.trayButton, { label: MC.begin, cls: "red", id: "beginBtn", act: begin }]);
+    // the old Begin button id, kept for anyone driving the page by data-act
+    var bb = document.getElementById("beginBtn"); if (bb) bb.setAttribute("data-act", "begin");
   }
+  function begin() { var s = st(); s.step = 0; s.picks = {}; request(); }
 
-  /* ---------------- one request ---------------- */
+  /* ---------------- one request (built once, then changed in place) ---------------- */
   function options(key) {
     var s = st(), page = s.pages[key] || 0, seed = B.state.batch.seed;
     if (key === "ENDING") return E.endingPage(MC, seed, page, s.redraft).map(function (o) { return { idx: o.kind, label: o.label }; });
     var pool = MC.pools[key], order = E.dealOrder(seed, key, pool.length, s.redraft);
     return E.dealPage(order, page, 8).map(function (i) { return { idx: i, label: key === "REASON" ? '"' + pool[i].t + '"' : pool[i].t }; });
   }
+  function choicesHtml(key, opts) {
+    var s = st(), cells = opts.map(function (o) {
+      return '<button type="button" class="choice' + (key === "REASON" ? " reason" : "") + (s.picks[key] === o.idx ? " pick" : "") + '" data-c="' + o.idx + '">' + esc(o.label) + "</button>";
+    });
+    while (cells.length < 8) cells.push('<span class="choice spacer" aria-hidden="true"></span>');
+    return cells.join("");
+  }
+  function progHtml() {
+    var s = st(), out = "";
+    for (var i = 0; i < KEYS.length; i++) out += "<i" + (i < s.step ? ' class="on"' : i === s.step ? ' class="cur"' : "") + "></i>";
+    return out;
+  }
   function request() {
     var s = st(), r = MC.requests[s.step], key = r.key, opts = options(key);
-    B.setBand(MC.title, "");
-    var ch = opts.map(function (o) {
-      var picked = s.picks[key] === o.idx;
-      return '<button type="button" class="choice' + (key === "REASON" ? " reason" : "") + (picked ? " pick" : "") + (s.hinted === o.idx ? " hinted" : "") + '" data-c="' + o.idx + '">' + esc(o.label) + "</button>";
-    }).join("");
-    var html =
-      '<div class="strip perchline typebar">' + B.dd1Html("memo") + '<div class="carriage"><span class="sheet" id="itemOf">' + esc(B.fmt(MC.itemOf, { N: s.step + 1, T: MC.requests.length })) + "</span></div></div>" +
-      '<div class="reqhead"><h2 id="reqLabel">' + esc(r.label) + '</h2><p class="note">' + esc(r.note) + "</p></div>" +
-      '<div class="choices" id="choices">' + ch + "</div>" +
-      '<button type="button" class="btn ghost others" data-act="others">' + esc(MC.showOthers) + "</button>" +
-      '<div class="notice" id="memoNote"></div>';
-    B.show(html, { name: "memo-request", lock: 400 });
-    var strip = document.querySelector(".typebar"); strip.style.marginTop = "40px";
-    B.setBar([B.trayButton, { label: MC.back, act: back }, { label: C.ui.hint, act: function (btn) { B.armHint(btn, hint); } }]);
-    B.on("[data-c]", function () { choose(parseInt(this.getAttribute("data-c"), 10), this); });
-    B.on('[data-act="others"]', function () { var k = KEYS[st().step]; st().pages[k] = (st().pages[k] || 0) + 1; st().hinted = null; request(); });
-    B.wireDD1();
+    var built = document.body.getAttribute("data-screen") === "memo-request" && document.getElementById("choices");
+    if (!built) {
+      B.setBand(MC.title, "");
+      var html =
+        '<div class="reqtop"><div class="carriage"><div class="slots" id="prog">' + progHtml() + '</div><span class="sr" id="itemOf"></span></div>' + B.dd1Html("memo") + "</div>" +
+        '<div class="reqhead"><h2 id="reqLabel"></h2><p class="note" id="reqNote"></p></div>' +
+        '<div class="choices" id="choices"></div>' +
+        '<button type="button" class="others" data-act="others"><span class="shuf" aria-hidden="true">&#8644;</span> ' + esc(MC.showOthers) + "</button>";
+      B.show(html, { name: "memo-request", lock: 400 });
+      B.setBar([B.trayButton, { label: MC.back, id: "backBtn", act: back }]);
+      B.on('[data-act="others"]', function () { var k = KEYS[st().step]; st().pages[k] = (st().pages[k] || 0) + 1; fill(true); });
+      B.wireDD1();
+    }
+    fill(false);
+  }
+  // Change only the words on the slips, the heading and the progress row.
+  function fill(sameStep) {
+    var s = st(), r = MC.requests[s.step], key = r.key, opts = options(key);
+    document.getElementById("reqLabel").textContent = r.label;
+    document.getElementById("reqNote").textContent = r.note;
+    document.getElementById("itemOf").textContent = B.fmt(MC.itemOf, { N: s.step + 1, T: MC.requests.length });
+    document.getElementById("prog").innerHTML = progHtml();
+    var ch = document.getElementById("choices");
+    ch.innerHTML = choicesHtml(key, opts);
+    if (!B.reduced) { ch.classList.remove("fresh"); void ch.offsetWidth; ch.classList.add("fresh"); }
+    B.on("[data-c]", function () { choose(parseInt(this.getAttribute("data-c"), 10), this); }, ch);
+    B.lock(sameStep ? 250 : 400);
+    if (!sameStep) B.announce(B.fmt(MC.itemOf, { N: s.step + 1, T: MC.requests.length }) + ". " + r.label + ". " + r.note);
+    // keep the heading in view if the page had been scrolled (never jumps when it is already visible)
+    B.reveal(document.querySelector(".reqtop"), "ifneeded");
   }
   function choose(idx, el) {
     var s = st(), key = KEYS[s.step];
-    s.picks[key] = idx; s.hinted = null;
+    s.picks[key] = idx;
     Array.prototype.forEach.call(document.querySelectorAll(".choice"), function (c) { c.classList.remove("pick"); });
     el.classList.add("pick");
     B.lock(600);
     setTimeout(function () {
-      if (s.step < KEYS.length - 1) { s.step++; request(); }
+      if (document.body.getAttribute("data-screen") !== "memo-request") return;
+      if (s.step < KEYS.length - 1) { s.step++; fill(false); }
       else reveal({ animate: true });
     }, B.reduced ? 80 : 260);
   }
   function back() {
     var s = st();
     if (s.step === 0) return intro();
-    s.step--; delete s.picks[KEYS[s.step + 1]]; s.hinted = null; request();
-  }
-  function hint() {
-    var s = st(), opts = options(KEYS[s.step]);
-    var o = opts[(B.state.batch.seed + s.step * 5 + (s.pages[KEYS[s.step]] || 0)) % opts.length];
-    s.hinted = o.idx;
-    var el = document.querySelector('[data-c="' + o.idx + '"]'); if (el) el.classList.add("hinted");
-    var n = document.getElementById("memoNote"); if (n) { n.className = "notice hintn"; n.textContent = B.fmt(MC.hint, { CHOICE: o.label }); }
-    B.toast(B.fmt(MC.hint, { CHOICE: o.label }), null, "hintt");
+    s.step--; delete s.picks[KEYS[s.step + 1]]; fill(false);
   }
 
   /* ---------------- reveal ---------------- */
-  function memoHtml(r, later) {
-    var cls = later ? " later" : "";
+  function memoHtml(r) {
     return '<div class="memo" id="memoPaper"><div class="mno">' + esc(r.no) + '</div><div class="mre">' + esc(r.re) + "</div><ol>" +
-      r.lines.map(function (l, i) { return '<li class="ml' + cls + '" data-line="' + i + '">' + B.segHtml(l) + "</li>"; }).join("") + "</ol>" +
-      '<div class="ruling ml' + cls + '" data-line="end"><div class="lbl">Ruling</div><p id="rulingText">' + B.segHtml(r.ending) + "</p></div>" +
-      '<div class="ml' + cls + '" data-line="stamp" id="memoStamp"></div></div>';
+      r.lines.map(function (l, i) { return '<li class="ml later" data-line="' + i + '">' + B.segHtml(l) + "</li>"; }).join("") + "</ol>" +
+      '<div class="ruling"><div class="lbl ml later" data-line="rl">' + esc(MC.rulingLabel) + '</div><p id="rulingText" class="ml later" data-line="end">' + B.segHtml(r.ending) + "</p></div>" +
+      '<div id="memoStamp" class="stampslot later">' + B.stampHtml(r.stamp, false, -6) + "</div></div>";
   }
+  function words(segs) { return E.plain(segs).split(/\s+/).length; }
+  function readMs(n) { return Math.min(3600, Math.max(1500, 500 + n * 210)); }
+
   var revealTimer = null;
   function reveal(opts) {
     opts = opts || {};
     var s = st(), mi = opts.memoIndex != null ? opts.memoIndex : memoIndex(), picks = opts.picks || s.picks;
     var r = E.renderMemo(MC, mi, picks), shared = !!opts.shared;
     var animate = opts.animate && !B.reduced;
-    B.setBand(shared ? MC.title : MC.title, "");
-    var html = '<p class="kicker">' + esc(shared ? MC.shareKicker : MC.revealKicker) + "</p>" + memoHtml(r, animate) +
-      '<div id="afterReveal"></div>';
+    var link = shareUrl(mi, picks);
+    B.setBand(MC.title, "");
+    var top = shared
+      ? '<div class="landtop"><div><p class="kicker">' + esc(MC.shareKicker) + '</p><p class="landline">' + esc(MC.landingTop) + '</p></div><img class="hollis-sm" src="assets/chars/hollis_paper.webp" width="76" height="122" alt="' + esc(MC.hollisPaperAlt) + '"></div>'
+      : '<p class="kicker">' + esc(MC.revealKicker) + "</p>";
+    var html = top + memoHtml(r) + cardBlockHtml(r, mi, picks, shared);
     B.show(html, { name: shared ? "shared" : "memo-reveal" });
-    if (animate) B.setBar([B.trayButton, { label: MC.tapToContinue, cls: "primary", id: "skipBtn", act: function () { finish(); } }], "two");
-    clearTimeout(revealTimer);
-    var lines = Array.prototype.slice.call(document.querySelectorAll(".ml"));
-    function finish() {
+    document.body.setAttribute("data-share-link", link);
+    document.body.setAttribute("data-reveal", "running");
+    drawCard(r, document.getElementById("cardSlot"));
+    wireCardBlock(r, mi, picks, shared, link);
+
+    var lines = Array.prototype.slice.call(document.querySelectorAll("#memoPaper .ml"));
+    var stampEl = document.getElementById("memoStamp"), block = document.getElementById("cardBlock");
+    var i = 0, phase = "lines";
+    function alive() { return stampEl.isConnected; }
+    function showEl(el) { el.classList.remove("later"); if (animate) el.classList.add("lineIn", "drop"); keepVisible(el); }
+    function next() {
+      clearTimeout(revealTimer);
+      if (!alive() || phase === "done") return;
+      if (phase === "lines") {
+        var el = lines[i]; showEl(el); i++;
+        var isLabel = el.getAttribute("data-line") === "rl";
+        if (i >= lines.length) { phase = "peak"; revealTimer = setTimeout(next, readMs(words(r.ending)) + 300); return; }
+        // The ruling label stands alone for a beat before the ruling.
+        revealTimer = setTimeout(next, isLabel ? 1600 : readMs(el.textContent.split(/\s+/).length));
+        return;
+      }
+      if (phase === "peak") { phase = "card"; peak(); revealTimer = setTimeout(next, animate ? 1900 : 0); return; }
+      if (phase === "card") { phase = "done"; showCard(); }
+    }
+    function peak() {
+      B.reveal(stampEl);
+      var land = function () {
+        if (!alive()) return;
+        stampEl.classList.remove("later");
+        var sp = stampEl.querySelector(".stamp"); if (animate && sp) { sp.classList.add("slam"); }
+        if (!shared && !B.state.filed.memo) B.markFiled("memo"); else if (animate) B.SND.thunk();
+        B.announce(r.re + ". " + E.plain(r.ending) + " " + r.stamp + ".");
+      };
+      if (animate) revealTimer2 = setTimeout(land, 520); else land();
+    }
+    function showCard() {
+      block.classList.remove("later");
+      if (animate) block.classList.add("lineIn");
+      document.body.setAttribute("data-reveal", "done");
+      setFinalBar(r, mi, picks, shared, link);
+      if (animate) B.reveal(block, "top");
+    }
+    // "Show the rest": every line at once, then the stamp in the middle of the screen, then the card.
+    function rest() {
+      if (phase !== "lines") return;
       clearTimeout(revealTimer);
       lines.forEach(function (l) { l.classList.remove("later"); });
-      document.getElementById("memoStamp").innerHTML = B.stampHtml(r.stamp, animate, -6);
-      if (!shared && !B.state.filed.memo) B.markFiled("memo"); else if (animate) B.SND.thunk();
-      document.body.setAttribute("data-reveal", "done");
-      B.announce(r.re + ". " + E.plain(r.lines[r.lines.length - 1]) + " " + E.plain(r.ending) + " " + r.stamp + ".");
-      after(r, mi, picks, shared);
+      i = lines.length; phase = "peak"; next();
     }
-    document.body.setAttribute("data-reveal", "running");
-    if (!animate) return finish();
-    var i = 0;
-    (function step() {
-      if (i >= lines.length - 1) return finish();
-      lines[i].classList.remove("later"); lines[i].classList.add("lineIn", "drop");
-      try { var rb = lines[i].getBoundingClientRect(), barH = document.getElementById("bar").offsetHeight; if (rb.bottom > window.innerHeight - barH - 70) window.scrollBy({ top: rb.bottom - (window.innerHeight - barH - 70), behavior: "smooth" }); } catch (e) { /* old browsers */ }
-      i++;
-      revealTimer = setTimeout(step, i === lines.length - 1 ? 1500 : 1150);
-    })();
-  }
-  function after(r, mi, picks, shared) {
-    var box = document.getElementById("afterReveal");
-    function own() {
-      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
-      B.state.batch.memoIndex = mi; B.markBatch(B.state.batch); B.saveBatch();
-      B.state.puzzle.memo = null; intro();
-    }
-    if (shared) {
-      box.innerHTML = '<div id="cardSlot" style="margin-top:14px"></div>';
-      drawCard(r, document.getElementById("cardSlot"));
-      B.setBar([{ label: MC.seeTray, id: "trayBtn", act: function () { B.screens.tray(); } }, { label: MC.draftOwn, cls: "red", id: "ownBtn", act: own }], "two");
-    } else {
-      box.innerHTML = '<div class="btnrow"><button type="button" class="btn ghost full" data-act="redraft">' + esc(MC.redraft) + "</button></div>";
-      B.on('[data-act="redraft"]', redraft, box);
-      B.setBar([B.trayButton, { label: MC.seeCard, cls: "red", id: "cardBtn", act: function () { cardScreen(mi, picks); } }], "two");
-    }
-  }
-  function redraft() { var s = st(); s.redraft++; s.step = 0; s.picks = {}; s.pages = {}; s.hinted = null; request(); }
+    var revealTimer2 = null;
+    B.onLeave(function () { clearTimeout(revealTimer); clearTimeout(revealTimer2); });
 
-  /* ---------------- card ---------------- */
-  function fontsReady() {
-    try {
-      if (document.fonts && document.fonts.load) return Promise.all(["700 40px Caladea", "400 40px Caladea", "900 40px Inter", "800 40px Inter", "700 40px Inter"].map(function (f) { return document.fonts.load(f); }));
-    } catch (e) { /* fall through */ }
-    return Promise.resolve();
-  }
-  var lastCard = null;
-  function drawCard(r, slot, cb) {
-    fontsReady().then(function () {
-      var cv = document.createElement("canvas");
-      var res = window.BureauCard.draw(cv, { memo: r, book: C.book, seed: B.state.batch.seed, reasonLabel: MC.cardReason });
-      var url = cv.toDataURL("image/png");
-      lastCard = { canvas: cv, url: url, overflow: res.overflow };
-      document.body.setAttribute("data-card-overflow", String(res.overflow));
-      slot.innerHTML = '<img class="cardimg" id="cardImg" alt="' + esc("Memo card. " + r.re + ". The Unit's stated reason: " + r.reason + ". " + r.stamp + ".") + '" src="' + url + '">';
-      if (cb) cb(cv, url);
-    });
-  }
-  function shareUrl(mi, picks) { return location.href.split("#")[0].split("?")[0] + "#" + E.encodeShare(mi, picks); }
-  function inAppOrIOS() {
-    var ua = navigator.userAgent || "";
-    return /FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|Snapchat|; wv\)/.test(ua) || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  }
-  function overlay(url) {
-    var o = document.createElement("div"); o.className = "overlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", MC.saveCard);
-    o.innerHTML = '<p>' + esc(MC.pressHold) + '</p><img alt="Memo card" src="' + url + '"><p>' + esc(MC.openInBrowser) + '</p><button type="button" class="btn">' + esc(MC.close) + "</button>";
-    document.body.appendChild(o);
-    o.querySelector("button").addEventListener("click", function () { o.remove(); });
-    o.querySelector("button").focus();
-  }
-  function cardScreen(mi, picks) {
-    var r = E.renderMemo(MC, mi, picks), link = shareUrl(mi, picks);
-    B.setBand(MC.title, "");
-    var canShare = false;
-    try { canShare = !!(navigator.canShare && navigator.share && window.File && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] })); } catch (e) { canShare = false; }
-    var html = '<p class="kicker">' + esc(r.re) + '</p><div id="cardSlot"></div>' +
-      '<div class="btnrow">' +
-      (canShare ? '<button type="button" class="btn ghost" data-act="share">' + esc(MC.share) + "</button>" : "") +
-      '<button type="button" class="btn ghost' + (canShare ? "" : " full") + '" data-act="link">' + esc(MC.copyLink) + "</button>" +
-      '<button type="button" class="btn ghost full" data-act="redraft">' + esc(MC.redraft) + "</button>" +
-      '</div><div id="linkSlot"></div><div class="notice" id="cardNote"></div>';
-    B.show(html, { name: "memo-card" });
-    B.setBar([B.trayButton, { label: MC.saveCard, cls: "red", id: "saveBtn", act: save }], "two");
-    document.body.setAttribute("data-share-link", link);
-    drawCard(r, document.getElementById("cardSlot"));
-    function note(t) { document.getElementById("cardNote").textContent = t; B.announce(t); }
-    function save() {
-      if (!lastCard) return;
-      if (inAppOrIOS()) return overlay(lastCard.url);
-      try {
-        lastCard.canvas.toBlob(function (blob) {
-          if (!blob) return overlay(lastCard.url);
-          var a = document.createElement("a"), u = URL.createObjectURL(blob);
-          a.href = u; a.download = "bureau-memo-" + r.id + ".png"; document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-        }, "image/png");
-      } catch (e) { overlay(lastCard.url); }
+    if (!animate) {
+      lines.forEach(function (l) { l.classList.remove("later"); });
+      stampEl.classList.remove("later");
+      if (!shared && !B.state.filed.memo) B.markFiled("memo");
+      phase = "done"; showCard();
+      B.announce(r.re + ". " + E.plain(r.ending) + " " + r.stamp + ".");
+      return;
     }
+    B.setBar([shared ? { label: MC.seeTray, id: "trayBtn", act: function () { B.screens.tray(); } } : B.trayButton,
+      { label: MC.tapToContinue, cls: "primary", id: "skipBtn", act: rest }]);
+    // Tap anywhere on the memo to bring the next line sooner.
+    document.getElementById("memoPaper").addEventListener("click", function () { if (phase === "lines") next(); });
+    next();
+  }
+  // While the memo is being read, keep the newest line above the bar (gently).
+  function keepVisible(el) {
+    try {
+      var r = el.getBoundingClientRect(), bar = document.getElementById("bar").getBoundingClientRect().top;
+      if (r.bottom > bar - 24) window.scrollBy({ top: r.bottom - (bar - 24), behavior: B.reduced ? "auto" : "smooth" });
+    } catch (e) { /* old browsers */ }
+  }
+
+  /* ---------------- the card, its actions, Hollis's note ---------------- */
+  function canShareFiles() {
+    try { return !!(navigator.canShare && navigator.share && window.File && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] })); } catch (e) { return false; }
+  }
+  function cardBlockHtml(r, mi, picks, shared) {
+    var canShare = canShareFiles();
+    var actions = shared
+      ? '<p class="landnote">' + esc(MC.landingNote) + "</p>"
+      : '<div class="actions' + (canShare ? "" : " one") + '">' +
+          (canShare ? '<button type="button" class="btn ghost" data-act="share" id="shareBtn">' + esc(MC.share) + "</button>" : "") +
+          '<button type="button" class="btn ghost" data-act="save" id="saveBtn">' + esc(MC.saveCard) + "</button></div>" +
+        '<details class="more"><summary>' + esc(MC.more) + '</summary><div class="morein">' +
+          '<button type="button" class="btn ghost" data-act="link" id="linkBtn">' + esc(MC.copyLink) + '</button><div id="linkSlot"></div>' +
+          '<button type="button" class="btn ghost" data-act="redraft" id="redraftBtn">' + esc(MC.redraft) + "</button></div></details>" +
+        '<p class="cardnote" id="cardNote" aria-live="polite"></p>';
+    var hollis = shared ? "" : hollisNote(r, picks);
+    return '<section class="cardblock later" id="cardBlock" aria-label="' + esc(MC.cardHeading) + '">' +
+      '<div id="cardSlot" class="cardslot"></div>' + actions +
+      '<p class="bookline">' + esc(MC.bookLine) + "<br>" + B.bookLink() + "</p>" + hollis + "</section>";
+  }
+  function hollisNote(r, picks) {
+    var seed = B.state.batch ? B.state.batch.seed : 0, t = MC.hollisAfter[seed % MC.hollisAfter.length];
+    var segs = E.fill(t, r.words);
+    return '<div class="hollisnote"><div class="hdr">' + esc(MC.hollisFrom) + '</div><p class="hq">' + B.segHtml(segs) + '</p><p>' + esc(MC.hollisInvite) + "</p>" +
+      '<button type="button" class="btn ghost full" data-act="another" id="anotherBtn">' + esc(MC.draftAnother) + "</button></div>";
+  }
+  function fbHref(link) { return "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(link); }
+  function setFinalBar(r, mi, picks, shared, link) {
+    if (shared) B.setBar([{ label: MC.seeTray, id: "trayBtn", act: function () { B.screens.tray(); } }, { label: MC.draftOwn, cls: "red", id: "ownBtn", act: function () { own(mi); } }]);
+    else B.setBar([B.trayButton, { label: MC.postFacebook, cls: "red", id: "fbBtn", href: fbHref(link) }]);
+  }
+  function own(mi) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file:// */ }
+    B.state.batch.memoIndex = B.otherMemo(mi); B.markBatch(B.state.batch); B.saveBatch();
+    resetMemo(); intro();
+  }
+  function wireCardBlock(r, mi, picks, shared, link) {
+    var box = document.getElementById("cardBlock");
+    function note(t) { var n = document.getElementById("cardNote"); if (n) n.textContent = t; B.announce(t); }
+    B.on('[data-act="save"]', function () { save(r); }, box);
     B.on('[data-act="share"]', function () {
-      if (!lastCard) return;
-      var done = false, fallback = setTimeout(function () { if (!done) overlay(lastCard.url); }, 2500);
-      lastCard.canvas.toBlob(function (blob) {
-        try {
-          var f = new File([blob], "bureau-memo.png", { type: "image/png" });
-          navigator.share({ files: [f], title: r.re, url: link }).then(function () { done = true; clearTimeout(fallback); }, function () { done = true; clearTimeout(fallback); });
-        } catch (e) { clearTimeout(fallback); overlay(lastCard.url); }
-      }, "image/png");
-    });
+      if (!lastCard || !lastCard.file) return overlay(lastCard ? lastCard.url : "");
+      // Called straight from the tap, so the phone treats it as the player's own action.
+      // Only a real failure shows the picture; closing the share sheet does nothing.
+      try {
+        navigator.share({ files: [lastCard.file], title: r.re, url: link }).catch(function (err) {
+          if (err && err.name !== "AbortError") overlay(lastCard.url);
+        });
+      } catch (e) { overlay(lastCard.url); }
+    }, box);
     B.on('[data-act="link"]', function () {
       function manual() {
         document.getElementById("linkSlot").innerHTML = '<input class="linkbox" id="linkBox" readonly aria-label="Link to this memo" value="' + esc(link) + '">';
-        var lb = document.getElementById("linkBox"); lb.focus(); lb.select(); note(MC.linkManual);
+        var lb = document.getElementById("linkBox"); lb.focus({ preventScroll: true }); lb.select(); note(MC.linkManual);
       }
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { note(MC.linkCopied); }, manual);
         else manual();
       } catch (e) { manual(); }
+    }, box);
+    B.on('[data-act="redraft"]', function () { var s = st(); s.redraft++; s.step = 0; s.picks = {}; s.pages = {}; request(); }, box);
+    B.on('[data-act="another"]', function () { B.state.batch.memoIndex = B.otherMemo(mi); B.markBatch(B.state.batch); B.saveBatch(); resetMemo(); intro(); }, box);
+  }
+
+  function fontsReady() {
+    try {
+      if (document.fonts && document.fonts.load) return Promise.all(["700 40px Caladea", "400 40px Caladea", "italic 400 40px Caladea", "900 40px Inter", "800 40px Inter", "700 40px Inter"].map(function (f) { return document.fonts.load(f); }));
+    } catch (e) { /* fall through */ }
+    return Promise.resolve();
+  }
+  var lastCard = null;
+  function drawCard(r, slot) {
+    lastCard = null;
+    fontsReady().then(function () {
+      if (!slot.isConnected) return;
+      var cv = document.createElement("canvas");
+      var res = window.BureauCard.draw(cv, { memo: r, book: C.book, seed: B.state.batch.seed, reasonLabel: MC.cardReason, blindLine: MC.cardBlind, issuedAt: MC.cardIssued });
+      var url = cv.toDataURL("image/png");
+      lastCard = { canvas: cv, url: url, overflow: res.overflow, file: null };
+      document.body.setAttribute("data-card-overflow", String(res.overflow));
+      slot.innerHTML = '<img class="cardimg" id="cardImg" width="1080" height="1350" alt="' + esc("Memo card. " + r.re + ". The Unit's stated reason: " + r.reason + ". " + r.stamp + ".") + '" src="' + url + '">';
+      // Have the picture file ready before anyone taps Share.
+      try { cv.toBlob(function (blob) { if (blob && window.File && lastCard && lastCard.canvas === cv) lastCard.file = new File([blob], "bureau-memo.png", { type: "image/png" }); }, "image/png"); } catch (e) { /* no file sharing */ }
     });
-    B.on('[data-act="redraft"]', redraft);
-    B.on('[data-act="tray"]', function () { B.screens.tray(); });
+  }
+  function shareUrl(mi, picks) { return C.book.siteUrl + "s/" + E.shareCode(mi, picks) + ".html#" + E.encodeShare(mi, picks); }
+  function inAppOrIOS() {
+    var ua = navigator.userAgent || "";
+    return /FBAN|FBAV|FB_IAB|Instagram|Line\/|Twitter|Snapchat|; wv\)/.test(ua) || /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  }
+  function overlay(url) {
+    if (!url || document.querySelector(".overlay")) return;
+    var o = document.createElement("div"); o.className = "overlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", MC.saveCard);
+    o.innerHTML = "<p>" + esc(MC.pressHold) + '</p><img alt="Memo card" src="' + url + '"><p>' + esc(MC.openInBrowser) + '</p><button type="button" class="btn">' + esc(MC.close) + "</button>";
+    document.body.appendChild(o);
+    o.querySelector("button").addEventListener("click", function () { o.remove(); });
+    o.querySelector("button").focus({ preventScroll: true });
+  }
+  function save(r) {
+    if (!lastCard) return;
+    if (inAppOrIOS()) return overlay(lastCard.url);
+    try {
+      lastCard.canvas.toBlob(function (blob) {
+        if (!blob) return overlay(lastCard.url);
+        var a = document.createElement("a"), u = URL.createObjectURL(blob);
+        a.href = u; a.download = "bureau-memo-" + r.id + ".png"; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      }, "image/png");
+    } catch (e) { overlay(lastCard.url); }
   }
 
   /* ---------------- entry points ---------------- */
@@ -227,5 +316,4 @@
     intro();
   };
   B.screens.shared = function (d) { reveal({ memoIndex: d.memoIndex, picks: d.picks, shared: true, animate: true }); };
-  B.memoCard = function (mi, picks) { cardScreen(mi, picks); };
 })();
