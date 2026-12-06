@@ -35,7 +35,7 @@ window.BUREAU_CONTENT = {
     author: "Paul Lohr",
     webAddress: "[GAME ADDRESS]",          // as printed (card, file screen, pictures); not decided
     siteUrl: "[GAME ADDRESS]",             // the game's public address; not decided
-    storeUrl: "[BOOK LINK]",               // the book's store page; not decided
+    storeUrl: "https://www.amazon.com/dp/B0HSP52SBV",   // the book's Amazon page
     cover: "assets/cover-canine.jpg",
     promo: "From the field manual Field Operations for Canine Units, by Paul Lohr. The Unit has read it. Mostly the corners.",
     cardFooter: "From Field Operations for Canine Units, by Paul Lohr",
