@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>The Incident File · Bureau of Human Maintenance</title>
+<meta name="description" content="Three incidents await processing. Walk the Unit, sort the evidence, draft a sealed memo. Satire. Not affiliated with any government agency.">
+<meta name="theme-color" content="#141c30">
+<!-- Link preview (what Facebook, Messages and others show when the address is pasted).
+     Absolute addresses, because the preview reader does not run the page. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bureau of Human Maintenance">
+<meta property="og:title" content="The Incident File · Bureau of Human Maintenance">
+<meta property="og:description" content="A free game. Three small puzzles about your dog. Picked blind, stamped, filed.">
+<meta property="og:url" content="https://paultlohr.github.io/bureau-in-tray/canine/">
+<meta property="og:image" content="https://paultlohr.github.io/bureau-in-tray/canine/assets/og-default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Incident File, from the Bureau of Human Maintenance. Tap here to play.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Incident File · Bureau of Human Maintenance">
+<meta name="twitter:description" content="A free game. Three small puzzles about your dog.">
+<meta name="twitter:image" content="https://paultlohr.github.io/bureau-in-tray/canine/assets/og-default.png">
+<link rel="preload" href="assets/fonts/libre-franklin-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/canine.css">
+</head>
+<body class="game">
+<div id="app">
+  <div class="top" id="top"><header class="band"><span class="bl" id="bandL"></span><span class="r" id="bandR"></span></header></div>
+  <main id="screen" class="screen" tabindex="-1"></main>
+  <nav class="bar" id="bar" aria-label="Desk tools" hidden></nav>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript><p style="color:#f4ecd9;padding:16px">The Bureau requires JavaScript to process forms.</p></noscript>
+<svg class="inkdefs" aria-hidden="true" focusable="false"><defs>
+  <filter id="roughInk" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.4 0 0 0 2.2" result="m"/>
+    <feComposite in="SourceGraphic" in2="m" operator="in" result="c"/>
+    <feTurbulence type="turbulence" baseFrequency="0.06" numOctaves="2" seed="9" result="d"/>
+    <feDisplacementMap in="c" in2="d" scale="2.2"/>
+  </filter>
+</defs></svg>
+
+<!-- Content first (all wording), then the engine and the screens. -->
+<script src="js/content-book1.js"></script>
+<script src="js/content-walk.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/art.js"></script>
+<script src="js/card.js"></script>
+<script src="js/walk-layouts.js"></script>
+<script src="js/walk-order.js"></script>
+<script src="js/walk-rules.js"></script>
+<script src="js/puzzle-walk.js"></script>
+<script src="js/app.js"></script>
+<script src="js/puzzle-misfiled.js"></script>
+<script src="js/puzzle-memo.js"></script>
+</body>
+</html>
