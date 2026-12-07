@@ -379,7 +379,9 @@
       startBatch(E.makeBatch(C, seedParam), true, walkParam != null ? walkParam : WORDER.order[seedParam % WORDER.firstPool]);
     } else {
       var saved = S.get("batch");
-      var fresh = !saved || typeof saved.seed !== "number" || Date.now() - (saved.t || 0) > 6 * 3600 * 1000 || (saved.filed && ORDER.every(function (k) { return saved.filed[k]; }));
+      // A batch from the last 6 hours comes back as it was, FILED stamps included (all three
+      // filed too: the start screen then offers a new batch). Older or missing: a new batch.
+      var fresh = !saved || typeof saved.seed !== "number" || Date.now() - (saved.t || 0) > 6 * 3600 * 1000;
       if (!fresh) {
         var b = E.makeBatch(C, saved.seed % E.SEED_SPACE);
         if (typeof saved.memoIndex === "number" && saved.memoIndex < C.memo.memos.length) b.memoIndex = saved.memoIndex;

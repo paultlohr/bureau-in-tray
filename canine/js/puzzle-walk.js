@@ -25,7 +25,13 @@
     return e;
   }
   function div(cls, parent, html) { var d = document.createElement("div"); d.className = cls; if (html) d.innerHTML = html; if (parent) parent.appendChild(d); return d; }
-  function img(src, alt) { var i = document.createElement("img"); i.src = IMG + src + EXT; i.alt = alt || ""; i.draggable = false; return i; }
+  // A picture whose request fails (a dropped connection) is asked for again, twice at most,
+  // so one lost request does not leave a broken picture on the board for the whole walk.
+  function img(src, alt) {
+    var i = document.createElement("img"), tries = 0;
+    i.onerror = function () { if (tries >= 2) return; tries++; setTimeout(function () { i.src = IMG + src + EXT + "?retry=" + tries; }, 400 * tries); };
+    i.src = IMG + src + EXT; i.alt = alt || ""; i.draggable = false; return i;
+  }
   function restartAnim(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   var CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><polyline points="2,6.4 4.8,9 10,3" fill="none" stroke="#fbf7ea" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -158,6 +164,8 @@
     el.unit = div("unit cell", b, '<div class="hop"><div class="lunge"><img alt=""></div></div><span class="barkmark" aria-hidden="true"></span>');
     el.unitImg = el.unit.querySelector("img"); el.hop = el.unit.querySelector(".hop"); el.lunge = el.unit.querySelector(".lunge"); el.barkmark = el.unit.querySelector(".barkmark");
     el.barkmark.textContent = C.labels.bark; el.unitImg.alt = C.aria.dog; el.unitImg.draggable = false;
+    // the dog's pose picture changes often; a dropped request is asked for once more
+    el.unitImg.onerror = function () { var s = el.unitImg.getAttribute("src") || ""; if (!/retry/.test(s)) el.unitImg.src = s + "?retry=1"; };
     // stamp (rough ink, from the shared art code)
     el.stampwrap = div("stampwrap", b);
     el.stamp = div("stamp", el.stampwrap, inter(ART.stamp(C.labels.stamp, { fs: 50, seed: seed % 89 })));
@@ -401,10 +409,20 @@
     if (dead) { setNote(C.notes.hintHead, C.notes.hintBack); return; }
     var path = null, r = R.solveMin(P, S, S.budget, HINT_LIMIT);
     if (r.cost != null) path = r.path;
-    else {
+    if (!finishes(path)) {
+      // the stored solution, if the walk so far is the start of it
       var sol = L.solution, n = 0;
       while (n < S.path.length && n < sol.length && S.path[n] === sol[n]) n++;
-      if (n === S.path.length) path = sol;
+      path = n === S.path.length && finishes(sol) ? sol : null;
+    }
+    if (!path && r.limit) {
+      // search ran out of room: take a square from which the walk can still be finished
+      R.options(P, S).some(function (o) {
+        if (!o.ok) return false;
+        var T = R.cloneState(S); R.move(P, T, o.v);
+        if (R.canFinish(P, T, CHECK_LIMIT) === 1) { path = S.path.concat([o.v]); return true; }
+        return false;
+      });
     }
     if (!path) { setNote(C.notes.hintHead, C.notes.hintBack); return; }
     hintCell = path[S.path.length];
@@ -412,6 +430,17 @@
     for (var i = S.path.length; i < path.length; i++) { var k = P.postIdx[path[i]]; if (k >= 0) { post = k; break; } }
     setNote(C.notes.hintHead, post >= 0 ? fill(C.notes.hintPlace, { PLACE: places[post].the }) : C.notes.hintHome);
     render();
+  }
+
+  // A hint path is used only if it starts with the walk so far and, played out from
+  // here by the game's own rules, gets home within the leash (so the marked square
+  // can always be finished from).
+  function finishes(path) {
+    if (!path || path.length <= S.path.length) return false;
+    for (var i = 0; i < S.path.length; i++) if (path[i] !== S.path[i]) return false;
+    var T = R.cloneState(S);
+    for (var j = S.path.length; j < path.length; j++) if (!R.move(P, T, path[j])) return false;
+    return T.won;
   }
 
   /* Taps on a square that has no button: say why (item 7). Listens for clicks on the
