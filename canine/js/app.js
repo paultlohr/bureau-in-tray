@@ -229,7 +229,7 @@
   /* ---------------- batches ---------------- */
   function saveBatch() {
     var st = B.state;
-    S.set("batch", { seed: st.batch.seed, memoIndex: st.batch.memoIndex, walk: st.batch.walk, filed: st.filed, closingSeen: st.closingSeen, t: Date.now() });
+    S.set("batch", { seed: st.batch.seed, memoIndex: st.batch.memoIndex, walk: st.batch.walk, filed: st.filed, closingSeen: st.closingSeen, walkPath: st.walkPath || null, t: Date.now() });
   }
   B.saveBatch = saveBatch;
   function stamp(b) {
@@ -250,7 +250,7 @@
   function startBatch(b, pushHist, forcedWalk) {
     var st = B.state;
     b.walk = forcedWalk != null ? forcedWalk : walkFor(b, st.hist);
-    st.batch = b; st.filed = {}; st.closingSeen = false; st.puzzle = {};
+    st.batch = b; st.filed = {}; st.closingSeen = false; st.puzzle = {}; st.walkPath = null;
     if (pushHist) { st.hist.push(E.summary(b)); st.hist = st.hist.slice(-3); S.set("history", st.hist); }
     stamp(b); saveBatch();
   }
@@ -300,7 +300,7 @@
     var html =
       '<div class="casefile"><div class="ftab">' + esc(SH.caseTab) + '</div><div class="fbody">' +
       '<div class="titlecard"><p class="kicker">' + esc(T.kicker || SH.kicker) + "</p><h1>" + esc(T.title || SH.title) + '</h1><p class="sub">' + esc(T.subtitle || SH.subtitle) + "</p>" + B.dd1Html("tray") + "</div>" +
-      '<p class="welcome">' + esc(T.welcome || SH.welcome) + "</p>" +
+      '<p class="welcome">' + esc((T.welcomeByCount && T.welcomeByCount[ORDER.filter(function (k) { return st.filed[k]; }).length]) || T.welcome || SH.welcome) + "</p>" +
       '<div class="rows">' + rows + "</div>" + all +
       '<div class="trayfoot">' +
       '<div class="promo"><img class="promodog" src="assets/chars/unit_chew.webp" width="92" height="51" alt=""><p>' + esc(C.book.promo || SH.footer) + "<br>" + bookLink() + "</p></div>" +
@@ -347,7 +347,10 @@
     B.band("walk", { label: WC.buttons.startOver, id: "startOver", act: function () { WG.askStartOver(); } });
     show('<div class="walksheet">' + WG.markup() + "</div>", { name: "walk", paper: "white" });
     walkBar(false);
-    WG.mount({ seed: b.seed, layout: b.walk, stripLeash: $("#bandLeash"), onSolved: function () {
+    var wp = B.state.walkPath;
+    WG.mount({ seed: b.seed, layout: b.walk, stripLeash: $("#bandLeash"), resume: !B.state.filed.walk && wp && wp.layout === b.walk ? wp : null,
+      onPath: function (w) { var old = B.state.walkPath; B.state.walkPath = w.path && w.path.length > 1 ? w : null; if (JSON.stringify(old) !== JSON.stringify(B.state.walkPath)) saveBatch(); },
+      onSolved: function () {
       if (!B.state.filed.walk) B.markFiled("walk");
       walkBar(true);
     } });
@@ -387,6 +390,9 @@
         if (typeof saved.memoIndex === "number" && saved.memoIndex < C.memo.memos.length) b.memoIndex = saved.memoIndex;
         b.walk = typeof saved.walk === "number" && saved.walk >= 0 && saved.walk < 40 ? saved.walk : walkFor(b, st.hist);
         st.batch = b; st.filed = saved.filed || {}; st.closingSeen = !!saved.closingSeen; stamp(b);
+        // a walk part-way done comes back where it was (checked square by square when it is replayed)
+        var wp = saved.walkPath;
+        st.walkPath = wp && typeof wp.layout === "number" && Array.isArray(wp.path) && wp.path.length < 60 && wp.path.every(function (c) { return typeof c === "number"; }) ? wp : null;
       } else {
         startBatch(E.freshBatch(C, E.clockSeed(), st.hist), true);
       }

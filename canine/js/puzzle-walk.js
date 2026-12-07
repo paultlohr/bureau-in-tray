@@ -65,12 +65,19 @@
     document.body.setAttribute("data-layout", L.id);
     buildBoard();
     buildRoute();
+    // a walk in progress before a reload comes back (cfg.path: the squares, home first)
+    var back = cfg.resume && cfg.resume.layout === layoutId && cfg.resume.path;
+    cfg.resume = null;
+    if (back && back[0] === P.home) for (var i = 1; i < back.length; i++) { var ev = R.move(P, S, back[i]); if (!ev || ev.won) { if (ev) R.undo(P, S); break; } firstStepDone = true; pose = "trot"; }
     el.stamp.classList.remove("on");
     if (shortScreen.matches) setNote(C.notes.startShortHead, C.instruction);
     else setNote(C.notes.startHead, C.notes.start);
     checkDead();
     render();
+    // the label's size is final once the fonts are in
+    try { document.fonts.ready.then(function () { if (el.zoneTag && el.zoneTag.isConnected) { el.zoneTag.style.left = ""; placeZoneTag(); } }); } catch (e) { /* old browsers */ }
   }
+  function savePath() { if (cfg.onPath) try { cfg.onPath({ layout: layoutId, path: solved ? null : S.path.slice() }); } catch (e) { /* ignore */ } }
   function pick(list) { return list[(lineCount++) % list.length]; }
 
   /* ---------------- dead-end check (item 1) ----------------
@@ -150,13 +157,12 @@
     el.zoneTag = div("zonetag", b); el.zoneTag.innerHTML = "<b></b><span></span>";
     var zl = C.labels.zone.split(": ");
     el.zoneTag.firstChild.textContent = zl[0] + ":"; el.zoneTag.lastChild.textContent = zl[1];
-    el.zoneTag.setAttribute("data-y", y0 + 5);
-    el.zoneTag.setAttribute("data-x", (x0 + x1) / 2);
 
     // move squares (under the dog), then the dog
     el.mv = R.DIRS.map(function (name) {
       var bt = document.createElement("button");
       bt.type = "button"; bt.className = "mv cell"; bt.hidden = true; bt.setAttribute("data-dir", name);
+      div("hintmark", bt).textContent = C.labels.hint; bt.lastChild.setAttribute("aria-hidden", "true");
       bt.addEventListener("click", function () { if (!rewinding) tryMove(+bt.getAttribute("data-cell")); });
       b.appendChild(bt);
       return bt;
@@ -169,14 +175,45 @@
     // stamp (rough ink, from the shared art code)
     el.stampwrap = div("stampwrap", b);
     el.stamp = div("stamp", el.stampwrap, inter(ART.stamp(C.labels.stamp, { fs: 50, seed: seed % 89 })));
-    placeZoneTag();
   }
   function inter(s) { return s.replace(/Inter, Arial, sans-serif/g, "Libre Franklin, Arial, sans-serif"); }
+  /* The squirrel label never covers a square the Unit can step to, the Unit, a place or
+     home. It stays where it is while that holds; otherwise it moves to the nearest clear
+     spot around the tree (first choice: the ring's top row, as drawn). If no spot is
+     clear it is hidden for that move; the hatching still marks the zone. */
   function placeZoneTag() {
-    var t = el.zoneTag, bw = el.board.clientWidth, bh = el.board.clientHeight, w = t.offsetWidth;
-    var x = +t.getAttribute("data-x") / 70 * bw, y = +t.getAttribute("data-y") / 80 * bh;
-    x = Math.max(w / 2 + 3, Math.min(bw - w / 2 - 3, x));
-    t.style.left = x + "px"; t.style.top = y + "px";
+    var t = el.zoneTag;
+    if (!t || !t.isConnected) return;
+    var b = el.board, bw = b.clientWidth, bh = b.clientHeight, cw = bw / W, ch = bh / H;
+    if (!bw) return;
+    var w = t.offsetWidth, h = t.offsetHeight, br = b.getBoundingClientRect(), ox = br.left + b.clientLeft, oy = br.top + b.clientTop, PAD = 2;
+    var keep = [];
+    function rectOf(e) { var r = e.getBoundingClientRect(); if (r.width) keep.push([r.left - ox, r.top - oy, r.right - ox, r.bottom - oy]); }
+    el.mv.forEach(function (bt) { if (!bt.hidden) { rectOf(bt); rectOf(bt.firstChild); } });
+    el.places.forEach(rectOf);
+    rectOf(el.unit);
+    [L.home, R.here(S)].forEach(function (c) { keep.push([R.col(c) * cw, R.row(c) * ch, (R.col(c) + 1) * cw, (R.row(c) + 1) * ch]); });
+    function clear(x, y) {
+      var x0 = x - w / 2, y0 = y - h / 2, x1 = x + w / 2, y1 = y + h / 2;
+      if (x0 < 2 || y0 < 2 || x1 > bw - 2 || y1 > bh - 2) return false;
+      return !keep.some(function (k) { return x0 < k[2] + PAD && x1 > k[0] - PAD && y0 < k[3] + PAD && y1 > k[1] - PAD; });
+    }
+    var cur = t.style.left ? [parseFloat(t.style.left), parseFloat(t.style.top)] : null;
+    var spot = cur && t.style.visibility !== "hidden" && clear(cur[0], cur[1]) ? cur : null;
+    if (!spot) {
+      var tr = R.row(L.tree), tc = R.col(L.tree), cands = [];
+      for (var y2 = (tr - 2) * 2; y2 <= (tr + 3) * 2; y2++) for (var x2 = (tc - 2) * 2; x2 <= (tc + 3) * 2; x2++) {
+        var cxu = x2 / 2, cyu = y2 / 2;
+        cands.push({ x: cxu * cw, y: cyu * ch, d: Math.abs(cxu - tc - 0.5) + Math.abs(cyu - tr + 0.5) * 1.01 });
+      }
+      // first choice: centred on the ring's top row (or just inside the board)
+      var fx = Math.max(w / 2 + 3, Math.min(bw - w / 2 - 3, (tc + 0.5) * cw)), fy = Math.max(h / 2 + 3, (tr - 0.5) * ch);
+      cands.unshift({ x: fx, y: fy, d: -1 });
+      cands.sort(function (a, c) { return a.d - c.d; });
+      for (var i = 0; i < cands.length && !spot; i++) if (clear(cands[i].x, cands[i].y)) spot = [cands[i].x, cands[i].y];
+    }
+    if (spot) { t.style.left = spot[0] + "px"; t.style.top = spot[1] + "px"; t.style.visibility = ""; }
+    else { t.style.visibility = "hidden"; stats.tagHidden = (stats.tagHidden || 0) + 1; }
   }
 
   function buildRoute() {
@@ -231,9 +268,13 @@
       if (o.v === P.home) label += C.aria.toHome;
       else if (o.post >= 0) label += fill(C.aria.toPlace, { PLACE: places[o.post].the });
       if (o.ring) label += C.aria.ring;
+      if (o.v === hintCell) label += C.aria.hint;
       bt.setAttribute("aria-label", label);
       bt.classList.toggle("hint", o.v === hintCell);
     });
+    el.board.classList.toggle("hinting", hintCell >= 0 && !solved && !rewinding);
+    if (!rewinding) savePath();
+    placeZoneTag();
     var k = P.postIdx[u], where = u === P.home ? C.aria.atHome : k >= 0 ? fill(C.aria.atPlace, { PLACE: places[k].the }) : C.aria.onWalk;
     el.board.setAttribute("aria-label", fill(C.aria.board, { WHERE: where, READ: countRead(), LEFT: left }));
     el.instr.textContent = solved ? fill(C.solvedInstruction, { USED: S.used, BUDGET: S.budget }) : C.instruction;
@@ -427,8 +468,11 @@
     if (!path) { setNote(C.notes.hintHead, C.notes.hintBack); return; }
     hintCell = path[S.path.length];
     var post = -1;
-    for (var i = S.path.length; i < path.length; i++) { var k = P.postIdx[path[i]]; if (k >= 0) { post = k; break; } }
-    setNote(C.notes.hintHead, post >= 0 ? fill(C.notes.hintPlace, { PLACE: places[post].the }) : C.notes.hintHome);
+    for (var i = S.path.length; i < path.length; i++) { var k = P.postIdx[path[i]]; if (k >= 0 && !(S.read & (1 << k))) { post = k; break; } }
+    // the note names the direction (and the cost, on a squirrel square); the map marks the square HINT
+    var dir = C.aria.dirs[R.DIRS[R.dirOf(R.here(S), hintCell)]], ring = !!P.isRing[hintCell];
+    setNote(C.notes.hintHead, post >= 0 ? fill(ring ? C.notes.hintPlaceRing : C.notes.hintPlace, { DIR: dir, PLACE: places[post].the })
+      : fill(ring ? C.notes.hintHomeRing : C.notes.hintHome, { DIR: dir }));
     render();
   }
 
@@ -481,7 +525,7 @@
       '<div class="ask" id="ask"><button type="button" class="yes" id="askYes"></button><button type="button" class="keep" id="askKeep"></button></div></div>' +
       '<section class="route" id="route"><h2 id="routeH"></h2><ul id="routeList"></ul></section>';
   }
-  function onResize() { if (el.zoneTag && el.zoneTag.isConnected) placeZoneTag(); }
+  function onResize() { if (el.zoneTag && el.zoneTag.isConnected) { el.zoneTag.style.left = ""; placeZoneTag(); } }
   function mount(c) {
     unmount();
     cfg = c || {};

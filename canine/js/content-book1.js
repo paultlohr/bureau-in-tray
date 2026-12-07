@@ -48,6 +48,13 @@ window.BUREAU_CONTENT = {
     title: "The Incident File",
     subtitle: "Paperwork about living with a dog. The Bureau calls it the Unit.",
     welcome: "Three incidents await processing. The Unit has already processed one.",
+    // the same line, by how many of the three are filed (0, 1, 2, 3)
+    welcomeByCount: [
+      "Three incidents await processing. The Unit has already processed one.",
+      "One incident is filed. Two await processing. The Unit has processed a sock.",
+      "Two incidents are filed. One awaits processing. The Unit is sitting on the filed ones.",
+      "All three incidents are filed. The Unit has processed a nap."
+    ],
     suggest: "Suggested order: top to bottom. The Unit suggests the kitchen.",
     startTop: "Open the file",
     soundOn: "Sound: On",

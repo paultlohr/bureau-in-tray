@@ -41,7 +41,7 @@
     caption: "FIGURE 11: The walk, in progress.",
     solvedCaption: "FIG. 11: Planned (dots). Executed.",
     routeHead: "TODAY'S ROUTE",
-    labels: { home: "HOME", stamp: "EXECUTED", bark: "BARK", zone: "Squirrel: 3 leash a square" },
+    labels: { home: "HOME", stamp: "EXECUTED", bark: "BARK", zone: "Squirrel: 3 leash a square", hint: "HINT" },
 
     // The eight places. Each walk deals five of them, by the seed.
     // name: shown in the route list; the: used inside sentences; img: assets/walk/<img>.png
@@ -105,7 +105,7 @@
     // spoken names for the four move buttons and the board
     aria: {
       walk: "Walk {DIR}", dirs: { up: "up", right: "right", down: "down", left: "left" },
-      toPlace: ", to {PLACE}", toHome: ", home", ring: ", squirrel ring, costs 3 leash",
+      toPlace: ", to {PLACE}", toHome: ", home", ring: ", squirrel ring, costs 3 leash", hint: ", the hint",
       board: "Map of the walk. The Unit is {WHERE}. {READ} of 5 places read. {LEFT} leash left.",
       atHome: "at home", atPlace: "at {PLACE}", onWalk: "out on the walk",
       dog: "The Unit", carrier: "The mail carrier", tree: "The squirrel tree", home: "Home",
@@ -122,7 +122,7 @@
       first: "He walks his dotted line, a square per move. Never step where he is or is going.",
       hintedHead: "UNDER WAY",
       hinted: "Hint followed. Tap Hint again for the next square.",
-      deadHead: "THE BUREAU DOUBTS THIS WALK",
+      deadHead: "THE BUREAU DOUBTS THIS ROUTE",
       fixedHead: "STEPPED BACK TO FIX",
       fixed: "Stepped back {N} squares. The walk can be finished from here.",
       fixedOne: "Stepped back 1 square. The walk can be finished from here.",
@@ -155,18 +155,21 @@
       startOver: "The walk has been started over. The Unit was ready before you were.",
       solvedHead: "CASE FILE C-884 · FILED",
       hintHead: "HINT",
-      hintPlace: "The marked square is the next step of a walk that works. It heads for {PLACE}.",
-      hintHome: "The marked square is the next step home. All five places are read.",
-      hintBack: "This walk cannot be finished from here. Tap Step back to fix.",
+      // {DIR} is up, down, left or right (aria.dirs); the square is also marked HINT on the map
+      hintPlace: "Walk {DIR}, to the square marked HINT. It heads for {PLACE}.",
+      hintPlaceRing: "Walk {DIR}: a squirrel square, 3 leash. It heads for {PLACE}.",
+      hintHome: "Walk {DIR}, to the square marked HINT. All five are read. This way is home.",
+      hintHomeRing: "Walk {DIR}: a squirrel square, 3 leash. All five are read. This way is home.",
+      hintBack: "This route cannot be finished from here. The walk still can. Tap Step back to fix.",
       solvedNoHint: "The walk is filed. No hint is needed."
     },
 
     // shown the moment a walk can no longer be finished (never called a failure)
     deadEnd: [
-      "From here the five places and home do not fit. Nothing is lost. Step back to fix.",
-      "The Bureau has run the numbers. This walk will not close. Step back to fix.",
-      "The leash and the map disagree from here. The map wins. Step back to fix.",
-      "This route does not reach home with all five read. Step back to fix. No one will know."
+      "This route cannot be finished from here. The walk itself can be done. Step back to fix.",
+      "The Bureau has run the numbers. This route will not close. Another will. Step back to fix.",
+      "The leash and the map disagree here. The map wins. Step back to fix and try another way.",
+      "This route does not reach home with all five read. Another route does. Step back to fix."
     ],
 
     squirrel: [
